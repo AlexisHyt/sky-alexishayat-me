@@ -11,14 +11,19 @@ import {
 } from "react";
 import {
   compassPoint,
+  distanceSymbol,
+  formatDistance,
+  formatDistanceInput,
   formatDurationHM,
   formatDurationMinutes,
   formatFullDate,
   formatInDays,
   formatInYears,
   formatKm,
+  formatMagnitude,
   formatMillimetres,
   formatPercent,
+  formatPowerOfTen,
   formatPressure,
   formatShortDate,
   formatSignedDuration,
@@ -28,6 +33,7 @@ import {
   formatTimeAtOffset,
   formatTimeWithZone,
 } from "@/app/components/formatters";
+import type { DistanceUnit } from "@/lib/distances";
 import {
   DEFAULT_LOCALE,
   DICTIONARIES,
@@ -146,6 +152,12 @@ export function useFormatters() {
         formatInDays(iso, fromISO, locale),
       inYears: (iso: string, fromISO: string) =>
         formatInYears(iso, fromISO, locale),
+      magnitude: (value: number) => formatMagnitude(value, locale),
+      powerOfTen: formatPowerOfTen,
+      distance: (value: number, unit: DistanceUnit) =>
+        formatDistance(value, unit, locale),
+      distanceSymbol: (unit: DistanceUnit) => distanceSymbol(unit, locale),
+      distanceInput: (value: number) => formatDistanceInput(value, locale),
     }),
     [locale],
   );

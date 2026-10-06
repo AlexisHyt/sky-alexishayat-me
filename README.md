@@ -84,6 +84,13 @@ Application Next.js 16 qui rassemble plusieurs outils d'observation du ciel, org
 - schéma SVG du **trajet sur le disque solaire** : corde à sa distance réelle du centre, silhouette à l'échelle
 - séparation minimale entre les centres, diamètre du Soleil et taille de la silhouette en secondes d'arc
 
+### Distances
+
+- comparateur de distances **saisies à la main** : un nom et une distance à la Terre par objet, autant d'objets que voulu
+- unité au choix — **années-lumière** (par défaut), kilomètres, unités astronomiques, parsecs ; changer d'unité convertit les valeurs déjà saisies
+- les objets sont placés comme des points sur un même segment, la Terre à l'origine, en échelle **logarithmique** (par défaut) ou **linéaire**
+- pour chaque objet : distance, rapport (« 390 000 fois plus loin que… ») et écart avec l'objet précédent
+
 ## Emplacement
 
 - recherche d'emplacement via **Nominatim / OpenStreetMap**
@@ -146,6 +153,7 @@ bun run check:sun
 bun run check:apsides
 bun run check:sky
 bun run check:transits
+bun run check:distances
 bun run check:apod
 bun run check:weather
 ```
@@ -190,6 +198,9 @@ bun run build
 - La fenêtre observable est l'intersection du transit avec le jour : la hauteur du Soleil est balayée toutes les 5 min, puis chaque passage de l'horizon est affiné par dichotomie à la seconde. Aux hautes latitudes la fenêtre peut contenir un coucher *et* un lever, d'où une liste d'intervalles.
 - Les 20 transits retenus couvrent près de trois siècles : Mercure transite une douzaine de fois par siècle et la moitié environ des transits tombe de nuit sur un lieu donné.
 - Les diamètres apparents sont calculés à partir des rayons IAU et de la distance géocentrique : la silhouette de Mercure fait de 1/195 à 1/160 du diamètre solaire selon le transit, celle de Vénus environ 1/31.
+- L'onglet Distances n'a ni catalogue ni Server Action : tout se passe dans le navigateur. `lib/distances.ts` garde chaque distance en années-lumière et ne convertit qu'à l'affichage (UA fixée par l'UAI, année-lumière julienne, parsec = 648 000/π UA), si bien que passer d'une unité à l'autre ne cumule aucun arrondi.
+- La saisie accepte la virgule ou le point décimal, les espaces de milliers et la notation `1,04e10`. En français, une virgule seule est décimale ; en anglais, c'est un séparateur de milliers.
+- En échelle logarithmique, zéro n'a pas de position : la Terre est épinglée à l'origine par convention, et l'axe démarre une décade sous l'objet le plus proche pour qu'il ne se confonde pas avec elle.
 - La pagination mondiale des éclipses totales est calculée côté serveur depuis `SearchGlobalSolarEclipse` / `NextGlobalSolarEclipse`.
 - Les trajectoires sont extraites des tables NASA GSFC `SEpath` (lignes centrales à intervalles de 120 s) via `lib/nasa-eclipse-path.ts`.
 - Si les serveurs NASA sont indisponibles, la carte est masquée et un message explicite est affiché.
@@ -231,6 +242,8 @@ bun run build
 - `app/components/StarSphere.tsx`
 - `app/components/TransitsApp.tsx`
 - `app/components/TransitDisc.tsx`
+- `app/components/DistancesApp.tsx`
+- `app/components/DistanceScale.tsx`
 - `app/components/three/stage.ts`
 - `app/components/formatters.ts`
 - `app/actions/apod.ts`
@@ -249,6 +262,7 @@ bun run build
 - `lib/sky.ts`
 - `lib/transits.ts`
 - `lib/weather.ts`
+- `lib/distances.ts`
 - `lib/sidereal.ts`
 - `lib/star-catalogue.ts`
 - `lib/constellations.ts`

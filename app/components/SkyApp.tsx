@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useI18n } from "@/app/i18n/context";
 import ApodApp from "./ApodApp";
 import ApsidesApp from "./ApsidesApp";
+import DistancesApp from "./DistancesApp";
 import EclipsesApp from "./EclipsesApp";
 import LocationPicker, { type Location } from "./LocationPicker";
 import MoonPhasesApp from "./MoonPhasesApp";
@@ -20,7 +21,8 @@ type Tab =
   | "sun"
   | "apsides"
   | "night"
-  | "transits";
+  | "transits"
+  | "distances";
 
 const TABS: { id: Tab; icon: string }[] = [
   { id: "apod", icon: "📷" },
@@ -31,6 +33,7 @@ const TABS: { id: Tab; icon: string }[] = [
   { id: "apsides", icon: "📏" },
   { id: "night", icon: "✨" },
   { id: "transits", icon: "🔭" },
+  { id: "distances", icon: "🌌" },
 ];
 
 export default function SkyApp() {
@@ -92,6 +95,7 @@ export default function SkyApp() {
         {tab === "apsides" && <ApsidesApp />}
         {tab === "night" && <NightSkyApp location={location} />}
         {tab === "transits" && <TransitsApp location={location} />}
+        {tab === "distances" && <DistancesApp />}
       </div>
     </div>
   );

@@ -1,6 +1,7 @@
 /** Shared, locale-aware formatting helpers for the astronomical panels. */
 
 import { LOCALE_TAGS, type Locale } from "@/app/i18n/dictionaries";
+import type { DistanceUnit } from "@/lib/distances";
 
 /** How each language writes a duration; French spaces its units, English does not. */
 interface DurationStyle {
@@ -88,6 +89,78 @@ const RELATIVE_YEARS: Record<Locale, (years: number) => string> = {
 };
 
 const DAYS_PER_YEAR = 365.2425;
+
+/** Symbols written after a distance; French writes "al" and "UA". */
+const DISTANCE_SYMBOLS: Record<Locale, Record<DistanceUnit, string>> = {
+  fr: { ly: "al", km: "km", au: "UA", pc: "pc" },
+  en: { ly: "ly", km: "km", au: "AU", pc: "pc" },
+};
+
+const SUPERSCRIPT_DIGITS = "⁰¹²³⁴⁵⁶⁷⁸⁹";
+
+/** 10¹⁵, 10⁻⁸ — `Intl` has no notation that reads well in running text. */
+export function formatPowerOfTen(exponent: number) {
+  const digits = [...String(Math.abs(exponent))]
+    .map((digit) => SUPERSCRIPT_DIGITS[Number(digit)])
+    .join("");
+  return `10${exponent < 0 ? "⁻" : ""}${digits}`;
+}
+
+/**
+ * A number spanning any order of magnitude, kept short: plain below a
+ * million, compact up to the trillions ("10,4 Md", "10.4B"), and as a power
+ * of ten beyond, or for tiny values ("9,46 × 10¹⁵").
+ */
+export function formatMagnitude(value: number, locale: Locale) {
+  const tag = LOCALE_TAGS[locale];
+  const abs = Math.abs(value);
+  if (abs === 0) return new Intl.NumberFormat(tag).format(0);
+
+  if (abs >= 1e15 || abs < 1e-3) {
+    // toExponential rounds the mantissa itself, so 9.999e14 cannot become 10 × 10¹⁴.
+    const [mantissa, exponent] = value.toExponential(2).split("e");
+    const shown = new Intl.NumberFormat(tag, {
+      maximumFractionDigits: 2,
+    }).format(Number(mantissa));
+    return `${shown} × ${formatPowerOfTen(Number(exponent))}`;
+  }
+
+  return new Intl.NumberFormat(tag, {
+    notation: abs >= 1e6 ? "compact" : "standard",
+    maximumSignificantDigits: abs >= 1e6 ? 3 : 4,
+  }).format(value);
+}
+
+/** 26 670 al, 10,4 Md al, 2,52 × 10¹⁷ km. */
+export function formatDistance(
+  value: number,
+  unit: DistanceUnit,
+  locale: Locale,
+) {
+  return `${formatMagnitude(value, locale)} ${DISTANCE_SYMBOLS[locale][unit]}`;
+}
+
+export function distanceSymbol(unit: DistanceUnit, locale: Locale) {
+  return DISTANCE_SYMBOLS[locale][unit];
+}
+
+/**
+ * A value written back into a text field: no grouping, the locale's decimal
+ * mark, and "1,04e10" for extreme values, all of which the parser reads back.
+ */
+export function formatDistanceInput(value: number, locale: Locale) {
+  const plain = new Intl.NumberFormat(LOCALE_TAGS[locale], {
+    useGrouping: false,
+    maximumSignificantDigits: 10,
+  });
+  const abs = Math.abs(value);
+
+  if (abs !== 0 && (abs >= 1e9 || abs < 1e-4)) {
+    const [mantissa, exponent] = value.toExponential(9).split("e");
+    return `${plain.format(Number(mantissa))}e${Number(exponent)}`;
+  }
+  return plain.format(value);
+}
 
 export function formatFullDate(iso: string, locale: Locale) {
   return new Date(iso).toLocaleDateString(LOCALE_TAGS[locale], {
