@@ -6,9 +6,9 @@ Application Next.js 16 qui rassemble plusieurs outils d'observation du ciel, org
 
 ### Photo du jour
 
-- **Astronomy Picture of the Day** de la NASA, récupérée via `api.nasa.gov`
+- **Astronomy Picture of the Day** de la NASA, récupérée via le flux JSON « APOD Basic » de `science.nasa.gov`
 - image cliquable vers sa version d'origine, lien vers la **haute résolution** quand la NASA en publie une
-- titre, date, auteur ou mention de domaine public, et explication intégrale
+- titre, date, crédit tel que la NASA le donne, et explication intégrale
 - prise en charge des jours où l'APOD est une **vidéo** : les fichiers `.mp4` publiés par la NASA sont lus directement dans la page, les vidéos hébergées ailleurs (YouTube, Vimeo) sont représentées par leur vignette, un badge et un lien de lecture
 - onglet d'accueil, indépendant de l'emplacement
 - clé d'API lue côté serveur, jamais exposée au navigateur
@@ -119,15 +119,14 @@ Ouvrir ensuite `http://localhost:3000`.
 
 ## Variables d'environnement
 
-Un fichier `.env` à la racine, non commité, fournit les deux clés nécessaires :
+Un fichier `.env` à la racine, non commité, fournit la clé nécessaire :
 
 ```
-NASA_API_KEY=votre_clé
 OPEN_WEATHER_API_KEY=votre_clé
 ```
 
-- `NASA_API_KEY` sert à l'onglet **Photo du jour** et s'obtient gratuitement sur
-  [api.nasa.gov](https://api.nasa.gov). Elle est lue dans `lib/apod.ts`.
+L'onglet **Photo du jour** n'a besoin d'aucune clé : le flux de `science.nasa.gov` est public.
+
 - `OPEN_WEATHER_API_KEY` sert à l'onglet **Météo** et est lue dans
   `lib/weather.ts`. Une clé du plan gratuit d'[OpenWeatherMap](https://openweathermap.org/api)
   suffit : l'onglet n'utilise que [`/data/2.5/weather`](https://openweathermap.org/current)
@@ -182,9 +181,11 @@ bun run build
 ## Notes techniques
 
 - Chaque domaine a sa bibliothèque de calcul : `lib/eclipses.ts`, `lib/moon.ts`, `lib/sun.ts`, `lib/apsides.ts`, `lib/transits.ts` et `lib/weather.ts`.
-- La photo du jour est récupérée par une Server Action, mise en cache une heure : la clé NASA reste sur le serveur et une poignée d'appels suffit pour tous les visiteurs.
-- Les jours où l'APOD est une vidéo, elle prend l'une de deux formes. Hébergée ailleurs, c'est une URL de lecteur intégré (YouTube, Vimeo) : le paramètre `thumbs=true` en fournit alors une vignette, affichée à la place de l'image avec un lien vers la vidéo. Publiée par la NASA, c'est un simple fichier `.mp4` servi par `apod.nasa.gov` : `lib/apod.ts` le reconnaît à son extension et l'onglet le lit sur place dans un lecteur `<video>`.
-- Ces fichiers n'ont pas de vignette : l'API renvoie `thumbnail_url` vide plutôt qu'absent. `lib/apod.ts` ramène donc toute chaîne vide à `null`, sans quoi l'onglet afficherait une image cassée. La première image de la vidéo tient lieu d'aperçu.
+- La photo du jour est récupérée par une Server Action, mise en cache une heure : une poignée d'appels à la NASA suffit pour tous les visiteurs. Un échec n'est gardé que quelques minutes, pour que l'onglet se rétablisse dès que la NASA répond à nouveau.
+- Depuis que l'APOD a quitté `apod.nasa.gov` pour `science.nasa.gov`, l'ancienne API `api.nasa.gov/planetary/apod` ne renvoie plus que des erreurs 500 ou le logo du site. L'onglet lit donc le flux [« APOD Basic »](https://api.nasa.gov/assets/files/apod/APOD-APIs-and-RSS-info.pdf) : `/wp-json/wp/v2/apod-basic?per_page=1` pour la dernière photo, `/apod-basic/AAMMJJ` pour un jour donné.
+- Ce flux livre l'explication et le crédit en HTML, avec en tête une étiquette (« Explanation: », « Image Credit & Copyright: ») et, après l'explication, des notes annexes (« Tomorrow's picture », liens connexes). `lib/apod.ts` ne garde que le texte du premier paragraphe et les noms crédités.
+- Le média lui-même n'a pas de champ dédié : `lib/apod.ts` le lit dans `basic_html`, la page du jour en HTML. Une balise `<img>` donne l'image ; un `<iframe>` YouTube ou Vimeo, une vidéo hébergée ailleurs, représentée par sa vignette (pour YouTube, l'adresse fixe `img.youtube.com/vi/<id>/hqdefault.jpg`) avec un lien de lecture ; un `<video>` dont la source est un fichier `.mp4`, une vidéo publiée par la NASA, lue sur place.
+- Le champ `hdurl` ne sert que de repli : les jours de vidéo et les jours d'archive, il pointe vers une vignette générique du site, que `lib/apod.ts` écarte.
 - La météo tient en deux appels au plan gratuit d'OpenWeatherMap, lancés en parallèle : `/data/2.5/weather` pour le relevé courant et `/data/2.5/forecast` pour la prévision à 5 jours, livrée en tranches de 3 heures.
 - Ces tranches sont regroupées par jour local, puis chaque jour suivant est représenté par sa **tranche du soir**, celle qui tombe entre 15 h et 23 h locales et le plus près de 18 h. Le dernier jour de la fenêtre s'arrête souvent avant la soirée : il est alors écarté plutôt que résumé par une tranche du matin, d'où une liste de 4 ou 5 jours selon l'heure de consultation.
 - La météo passe par un profil de cache maison, `weather`, déclaré dans `next.config.ts` : OpenWeatherMap ne rafraîchit ses données que toutes les dix minutes et l'offre gratuite est comptée à l'appel, donc revalider plus vite ne ferait que consommer le quota — deux fois plus vite encore, l'onglet appelant deux points d'entrée.
@@ -273,7 +274,7 @@ bun run build
 ## Crédits données
 
 - Éphémérides : [astronomy-engine](https://github.com/cosinekitty/astronomy)
-- Photo du jour : [Astronomy Picture of the Day](https://apod.nasa.gov/apod/) via [api.nasa.gov](https://api.nasa.gov)
+- Photo du jour : [Astronomy Picture of the Day](https://science.nasa.gov/apod/), flux « APOD Basic » de science.nasa.gov
 - Météo : [OpenWeatherMap](https://openweathermap.org), API 2.5 (relevé courant et prévision à 5 jours)
 - Trajectoires d'éclipses : tables NASA GSFC `SEpath`
 - Étoiles : [HYG Database v4.1](https://github.com/astronexus/HYG-Database) (astronexus), CC BY-SA 4.0

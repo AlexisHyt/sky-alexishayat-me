@@ -67,8 +67,6 @@ const fr = {
 
   apod: {
     error: "Impossible de récupérer la photo du jour de la NASA.",
-    errorUnauthorized:
-      "Clé NASA refusée. Vérifiez NASA_API_KEY dans le fichier .env.",
     intro:
       "Chaque jour, la NASA publie une image de l'Univers accompagnée de son explication, écrite par un astronome.",
     videoBadge: "Vidéo du jour",
@@ -78,13 +76,12 @@ const fr = {
       "Votre navigateur ne peut pas lire cette vidéo. Ouvrez-la dans un nouvel onglet.",
     openSource: "Ouvrir le média d'origine",
     hdLink: "Voir en haute résolution",
-    pageLink: "Page du jour sur apod.nasa.gov",
-    publicDomain: "NASA · domaine public",
-    byAuthor: (author: string) => `© ${author}`,
+    pageLink: "Page du jour sur science.nasa.gov",
+    byline: (credit: string) => `Crédit : ${credit}`,
     imageAlt: (title: string) => `Photo du jour de la NASA : ${title}`,
     noMedia: "Le média du jour ne peut pas être affiché ici.",
     englishNote: "Explication reprise telle quelle de la NASA, en anglais.",
-    credit: "Astronomy Picture of the Day · NASA / api.nasa.gov",
+    credit: "Astronomy Picture of the Day · NASA / science.nasa.gov",
   },
 
   weather: {
@@ -455,8 +452,6 @@ const en: Dictionary = {
 
   apod: {
     error: "Could not fetch NASA's picture of the day.",
-    errorUnauthorized:
-      "NASA key rejected. Check NASA_API_KEY in the .env file.",
     intro:
       "Every day, NASA publishes an image of our universe along with its explanation, written by an astronomer.",
     videoBadge: "Video of the day",
@@ -466,13 +461,12 @@ const en: Dictionary = {
       "Your browser cannot play this video. Open it in a new tab instead.",
     openSource: "Open the original media",
     hdLink: "View in high resolution",
-    pageLink: "See the day's page on apod.nasa.gov",
-    publicDomain: "NASA · public domain",
-    byAuthor: (author: string) => `© ${author}`,
+    pageLink: "See the day's page on science.nasa.gov",
+    byline: (credit: string) => `Credit: ${credit}`,
     imageAlt: (title: string) => `NASA's picture of the day: ${title}`,
     noMedia: "The media of the day cannot be displayed here.",
     englishNote: "Explanation reproduced as published by NASA.",
-    credit: "Astronomy Picture of the Day · NASA / api.nasa.gov",
+    credit: "Astronomy Picture of the Day · NASA / science.nasa.gov",
   },
 
   weather: {

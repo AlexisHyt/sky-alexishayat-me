@@ -1,12 +1,8 @@
-import { type ApodPicture, buildApodPageUrl, getApod } from "@/lib/apod";
+import { type ApodPicture, getApod } from "@/lib/apod";
 
 /** Unwrap a result, failing loudly with the reason NASA gave none. */
 async function fetchPicture(date?: string): Promise<ApodPicture> {
   const result = await getApod(date);
-
-  if (result.status === "unauthorized") {
-    throw new Error("Clé NASA refusée ou absente (NASA_API_KEY).");
-  }
 
   if (result.status === "unavailable") {
     throw new Error(`API APOD indisponible${date ? ` pour le ${date}` : ""}.`);
@@ -51,12 +47,12 @@ async function main() {
     throw new Error(`Photo du jour datée du ${today.date}, soit hors du jour.`);
   }
 
-  if (today.pageUrl !== buildApodPageUrl(today.date)) {
-    throw new Error("Lien apod.nasa.gov incohérent avec la date.");
+  if (!today.pageUrl.startsWith("https://science.nasa.gov/")) {
+    throw new Error(`Lien de la page du jour inattendu: ${today.pageUrl}.`);
   }
 
   console.log(
-    `OK aujourd'hui: « ${today.title} » (${today.date}, ${today.mediaType}${today.copyright !== null ? `, © ${today.copyright}` : ", domaine public"}).`,
+    `OK aujourd'hui: « ${today.title} » (${today.date}, ${today.mediaType}${today.credit !== null ? `, crédit ${today.credit}` : ""}).`,
   );
 
   for (const fixture of FIXTURES) {

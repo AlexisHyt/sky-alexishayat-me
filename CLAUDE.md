@@ -44,7 +44,7 @@ bun run check:sky
 bun run check:transits
 bun run check:distances
 bun run check:nasa
-bun run check:apod       # hits api.nasa.gov — needs network + NASA_API_KEY
+bun run check:apod       # hits science.nasa.gov — needs network
 bun run check:weather    # hits OpenWeatherMap — needs network + OPEN_WEATHER_API_KEY
 ```
 
@@ -62,16 +62,16 @@ bun run build:constellations
 
 ### Environment
 
-A local, untracked `.env` provides two server-only keys:
+A local, untracked `.env` provides one server-only key:
 
 ```
-NASA_API_KEY=...
 OPEN_WEATHER_API_KEY=...
 ```
 
-Without them, only the affected tab (APOD, weather) degrades with an explicit
-message — the rest of the site works normally. Never expose either key to the
-client.
+Without it, only the weather tab degrades with an explicit message — the rest
+of the site works normally. Never expose it to the client. APOD needs no key:
+it reads NASA's public "APOD Basic" feed on science.nasa.gov (the old
+`api.nasa.gov/planetary/apod` broke when APOD left apod.nasa.gov).
 
 ## Architecture
 

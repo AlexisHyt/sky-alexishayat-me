@@ -68,10 +68,10 @@ function ApodMedia({ picture }: { picture: ApodPicture }) {
         className="group relative overflow-hidden rounded-2xl border border-white/8 bg-white/3"
       >
         {/** biome-ignore lint/performance/noImgElement: the picture is a
-         * remote NASA URL of unknown size, served straight from apod.nasa.gov. */}
+         * remote NASA URL of unknown size, served straight from NASA's servers. */}
         <img
           src={picture.imageUrl}
-          alt={t.apod.imageAlt(picture.title)}
+          alt={picture.alt ?? t.apod.imageAlt(picture.title)}
           className="w-full transition duration-500 group-hover:scale-[1.01]"
         />
         {picture.mediaType === "video" && (
@@ -129,14 +129,6 @@ export default function ApodApp() {
     );
   }
 
-  if (result?.status === "unauthorized") {
-    return (
-      <div className="rounded-xl border border-red-500/20 bg-red-500/10 px-5 py-4 text-sm text-red-400">
-        {t.apod.errorUnauthorized}
-      </div>
-    );
-  }
-
   if (picture === null) return null;
 
   const isVideo = picture.mediaType === "video";
@@ -164,11 +156,11 @@ export default function ApodApp() {
             </span>
           </div>
 
-          <p className="text-xs text-white/35">
-            {picture.copyright !== null
-              ? t.apod.byAuthor(picture.copyright)
-              : t.apod.publicDomain}
-          </p>
+          {picture.credit !== null && (
+            <p className="text-xs text-white/35">
+              {t.apod.byline(picture.credit)}
+            </p>
+          )}
 
           <p className="text-sm leading-relaxed text-white/65">
             {picture.explanation}

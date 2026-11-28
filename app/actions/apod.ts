@@ -23,8 +23,7 @@ async function getCachedApod(): Promise<ApodResult> {
  * Server Action: fetch NASA's picture of the day.
  *
  * The picture changes once a day, around 05:00 UTC, so the result is cached
- * for an hour: every visitor shares the same handful of calls to the NASA API,
- * whose key stays on the server.
+ * for an hour: every visitor shares the same handful of calls to NASA.
  */
 export async function fetchApod(): Promise<ApodResult> {
   return getCachedApod();

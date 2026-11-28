@@ -1,4 +1,7 @@
-/** NASA's Astronomy Picture of the Day (APOD), fetched from api.nasa.gov. */
+/**
+ * NASA's Astronomy Picture of the Day (APOD), fetched from the "APOD Basic"
+ * JSON feed of science.nasa.gov, where APOD moved from apod.nasa.gov.
+ */
 
 export type ApodMediaType = "image" | "video" | "other";
 
@@ -7,8 +10,10 @@ export interface ApodPicture {
   date: string;
   title: string;
   explanation: string;
-  /** Photographer or copyright holder, absent when the image is public domain */
-  copyright: string | null;
+  /** Who made the picture, as NASA credits it; absent when NASA gives no one */
+  credit: string | null;
+  /** NASA's own description of the picture, for screen readers */
+  alt: string | null;
   mediaType: ApodMediaType;
   /** Still to display: the picture itself, or the thumbnail of a video */
   imageUrl: string | null;
@@ -17,55 +22,148 @@ export interface ApodPicture {
    * plain file (`.mp4`) rather than as an embedded player
    */
   videoUrl: string | null;
-  /** Full resolution version, when NASA publishes one */
+  /** Full resolution version, when NASA publishes one apart from `imageUrl` */
   hdImageUrl: string | null;
   /** What the picture links to: the image itself, or the video to watch */
   sourceUrl: string;
-  /** The apod.nasa.gov page of that day, with its original caption */
+  /** The science.nasa.gov page of that day, with its original caption */
   pageUrl: string;
 }
 
-/** Shape returned by the APOD endpoint; every field but `date` is optional. */
-interface ApodResponse {
+/**
+ * What the tab gets back: either a picture, or the reason there is none. The
+ * feed needs no key, so the only failure is NASA's side.
+ */
+export type ApodResult =
+  | { status: "ok"; picture: ApodPicture }
+  | { status: "unavailable" };
+
+/** Shape returned by the APOD Basic feed, for the fields the tab reads. */
+interface ApodBasicEntry {
   date?: string;
   title?: string;
-  explanation?: string;
-  copyright?: string;
+  permalink?: string;
   media_type?: string;
-  url?: string;
+  /** HTML: links inside, then extra sections such as "Tomorrow's picture" */
+  explanation?: string;
+  /** HTML, starting with a bold label such as "Image Credit & Copyright:" */
+  credit?: string;
+  alt?: string;
+  /** The page's featured image, or a generic thumbnail when it has none */
   hdurl?: string;
-  thumbnail_url?: string;
+  /** The day's page as plain HTML: the only place the media itself is named */
+  basic_html?: string;
 }
 
-const APOD_ENDPOINT = "https://api.nasa.gov/planetary/apod";
+/**
+ * Documented in NASA's "APOD Feed And API User Guide"
+ * (https://api.nasa.gov/assets/files/apod/APOD-APIs-and-RSS-info.pdf).
+ */
+const APOD_ENDPOINT = "https://science.nasa.gov/wp-json/wp/v2/apod-basic";
 
 /**
  * How long a fetch is given before the tab falls back to its error state. The
- * NASA API is occasionally slow to answer a cold request, hence the margin.
+ * NASA site is occasionally slow to answer a cold request, hence the margin.
  */
 const TIMEOUT_MS = 15_000;
 
 /**
- * Extensions apod.nasa.gov serves as a plain file, which a `<video>` element
- * can play on its own. Anything else (a YouTube or Vimeo URL) is an embedded
- * player, only linkable.
+ * Extensions NASA serves as a plain file, which a `<video>` element can play
+ * on its own. Anything else (a YouTube or Vimeo URL) is an embedded player,
+ * only linkable.
  */
 const PLAYABLE_VIDEO_EXTENSIONS = [".mp4", ".webm", ".ogv"];
 
-function toMediaType(value: string | undefined): ApodMediaType {
-  if (value === "image") return "image";
-  if (value === "video") return "video";
-  return "other";
+/**
+ * What `hdurl` holds when the page has no featured image of its own, which is
+ * the case on every video day and on old archive days.
+ */
+const GENERIC_THUMBNAIL = "/images/misc/news-thumbnail.png";
+
+const NAMED_ENTITIES: Record<string, string> = {
+  amp: "&",
+  lt: "<",
+  gt: ">",
+  quot: '"',
+  apos: "'",
+  nbsp: " ",
+};
+
+function decodeEntities(text: string): string {
+  return text.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (entity, code) => {
+    const lower = code.toLowerCase();
+    if (lower.startsWith("#x"))
+      return String.fromCodePoint(Number.parseInt(lower.slice(2), 16));
+    if (lower.startsWith("#"))
+      return String.fromCodePoint(Number.parseInt(lower.slice(1), 10));
+    return NAMED_ENTITIES[lower] ?? entity;
+  });
+}
+
+/** Plain text out of an HTML fragment, on one line. */
+function toText(html: string): string {
+  return decodeEntities(html.replace(/<[^>]*>/g, " "))
+    .replace(/\s+/g, " ")
+    .replace(/\s+([,.;:)])/g, "$1")
+    .replace(/\(\s+/g, "(")
+    .trim();
 }
 
 /**
- * A missing field comes back from the API either omitted or as an empty
- * string — `thumbnail_url` is empty on the days when the video is a file —
- * and both have to end up as `null` rather than as an unusable URL.
+ * The explanation proper: its first paragraph, without the "Explanation:"
+ * label. What follows the first line break are the page's side notes
+ * ("Tomorrow's picture", related links), not part of the text.
  */
-function toUrl(value: string | undefined): string | null {
+function toExplanation(html: string | undefined): string {
+  if (html === undefined) return "";
+  const [paragraph] = html.split(/<br\s*\/?>/i);
+  return toText(paragraph).replace(/^Explanation:\s*/i, "");
+}
+
+/**
+ * The credited people, without the bold label in front of them ("Image Credit
+ * & Copyright:", "Video Credit:", "Credit:"…).
+ */
+function toCredit(html: string | undefined): string | null {
+  if (html === undefined) return null;
+  const withoutLabel = html.replace(/^\s*<b>[\s\S]*?<\/b>/i, "");
+  const text = toText(withoutLabel);
+  return text === "" ? null : text;
+}
+
+/** A trimmed, non-empty string, or `null`. */
+function toOptional(value: string | undefined): string | null {
   const trimmed = value?.trim();
   return trimmed === undefined || trimmed === "" ? null : trimmed;
+}
+
+/**
+ * NASA's description of the picture. Archive days carry a stock text
+ * ("See Explanation. Clicking on the picture will download…") that describes
+ * nothing, and is dropped in favour of the tab's own.
+ */
+function toAlt(value: string | undefined): string | null {
+  const alt = toOptional(value);
+  return alt === null || /^see explanation/i.test(alt) ? null : alt;
+}
+
+/** First `attribute` value of the first `tag` in `html`. */
+function findAttribute(
+  html: string,
+  tag: string,
+  attribute: string,
+): string | null {
+  const element = html.match(new RegExp(`<${tag}\\b[^>]*>`, "i"))?.[0];
+  if (element === undefined) return null;
+  const value = element.match(
+    new RegExp(`\\b${attribute}\\s*=\\s*["']([^"']*)["']`, "i"),
+  )?.[1];
+  return value === undefined ? null : absolute(decodeEntities(value));
+}
+
+/** Protocol-relative URLs (`//www.youtube.com/...`) made absolute. */
+function absolute(url: string): string {
+  return url.startsWith("//") ? `https:${url}` : url;
 }
 
 /** Whether a URL points at a video file rather than at an embedded player. */
@@ -80,85 +178,131 @@ function isVideoFile(url: string | null): boolean {
   );
 }
 
-/**
- * The apod.nasa.gov permalink of a given day, whose file name is the date
- * written as `apYYMMDD.html`.
- */
-export function buildApodPageUrl(date: string): string {
-  const [year, month, day] = date.split("-");
-  return `https://apod.nasa.gov/apod/ap${year.slice(2)}${month}${day}.html`;
+/** The video ID of a YouTube embed, watch or short link. */
+function youTubeId(url: string): string | null {
+  return (
+    url.match(
+      /(?:youtube(?:-nocookie)?\.com\/(?:embed\/|watch\?v=)|youtu\.be\/)([\w-]{6,})/i,
+    )?.[1] ?? null
+  );
 }
 
-function toPicture(payload: ApodResponse): ApodPicture {
-  const mediaType = toMediaType(payload.media_type);
-  const date = payload.date ?? new Date().toISOString().slice(0, 10);
-  const url = toUrl(payload.url);
-  const hdUrl = toUrl(payload.hdurl);
+/** The media the day's page shows, read from its HTML. */
+function findMedia(html: string): {
+  mediaType: ApodMediaType | null;
+  imageUrl: string | null;
+  videoUrl: string | null;
+  linkUrl: string | null;
+} {
+  const videoFile =
+    findAttribute(html, "source", "src") ?? findAttribute(html, "video", "src");
+  if (isVideoFile(videoFile)) {
+    return {
+      mediaType: "video",
+      imageUrl: findAttribute(html, "video", "poster"),
+      videoUrl: videoFile,
+      linkUrl: videoFile,
+    };
+  }
 
-  // A video day is served either as an embedded player, or as a file hosted by
-  // apod.nasa.gov: that one is played on the page instead of being linked to.
-  const videoUrl = mediaType !== "image" && isVideoFile(url) ? url : null;
+  const embed = findAttribute(html, "iframe", "src");
+  if (embed !== null) {
+    const id = youTubeId(embed);
+    if (id !== null) {
+      // YouTube publishes a still for every video at a fixed address.
+      return {
+        mediaType: "video",
+        imageUrl: `https://img.youtube.com/vi/${id}/hqdefault.jpg`,
+        videoUrl: null,
+        linkUrl: `https://www.youtube.com/watch?v=${id}`,
+      };
+    }
+    const isPlayer = /vimeo\.com/i.test(embed);
+    return {
+      mediaType: isPlayer ? "video" : "other",
+      imageUrl: null,
+      videoUrl: null,
+      linkUrl: embed,
+    };
+  }
 
-  // Embedded videos have no image of their own: `thumbs=true` asks NASA for a
-  // still. Video files get none — they are their own preview.
+  const image = findAttribute(html, "img", "src");
+  if (image !== null) {
+    // The picture is wrapped in a link to its full size version.
+    const wrapper = html.match(/<a\b[^>]*>\s*<img\b/i)?.[0] ?? "";
+    const link = findAttribute(wrapper, "a", "href");
+    const wrapsImage =
+      link !== null && /\.(jpe?g|png|gif|webp|tiff?)(\?|$)/i.test(link);
+    return {
+      mediaType: "image",
+      imageUrl: image,
+      videoUrl: null,
+      linkUrl: wrapsImage ? link : image,
+    };
+  }
+
+  return { mediaType: null, imageUrl: null, videoUrl: null, linkUrl: null };
+}
+
+function toMediaType(value: string | undefined): ApodMediaType {
+  if (value === "image") return "image";
+  if (value === "video") return "video";
+  return "other";
+}
+
+function toPicture(entry: ApodBasicEntry): ApodPicture | null {
+  const date = entry.date;
+  const pageUrl = toOptional(entry.permalink);
+  if (date === undefined || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return null;
+  if (pageUrl === null) return null;
+
+  const media = findMedia(entry.basic_html ?? "");
+  const mediaType = media.mediaType ?? toMediaType(entry.media_type);
+
+  const featured = toOptional(entry.hdurl);
+  const featuredImage =
+    featured !== null && !featured.includes(GENERIC_THUMBNAIL)
+      ? featured
+      : null;
+
   const imageUrl =
-    mediaType === "image" ? (url ?? hdUrl) : toUrl(payload.thumbnail_url);
+    media.imageUrl ?? (mediaType === "image" ? featuredImage : null);
+  const hdImageUrl =
+    mediaType === "image" &&
+    media.linkUrl !== null &&
+    media.linkUrl !== imageUrl
+      ? media.linkUrl
+      : null;
 
   return {
     date,
-    title: payload.title ?? "",
-    explanation: payload.explanation ?? "",
-    copyright: payload.copyright?.trim().replace(/\s+/g, " ") ?? null,
+    title: toText(entry.title ?? ""),
+    explanation: toExplanation(entry.explanation),
+    credit: toCredit(entry.credit),
+    alt: toAlt(entry.alt),
     mediaType,
     imageUrl,
-    videoUrl,
-    hdImageUrl: mediaType === "image" ? hdUrl : null,
-    sourceUrl: url ?? buildApodPageUrl(date),
-    pageUrl: buildApodPageUrl(date),
+    videoUrl: media.videoUrl,
+    hdImageUrl,
+    sourceUrl: media.linkUrl ?? imageUrl ?? pageUrl,
+    pageUrl,
   };
 }
 
-/**
- * What the tab gets back: either a picture, or the reason there is none. The
- * two failures are told apart because they call for different fixes — one is
- * the API key, the other is NASA's side.
- */
-export type ApodResult =
-  | { status: "ok"; picture: ApodPicture }
-  | { status: "unauthorized" }
-  | { status: "unavailable" };
-
-/**
- * How many days to walk back when the latest picture is asked for: today, then
- * the two days before, in case today's is not served yet.
- */
-const LATEST_ATTEMPTS = 3;
-
-/**
- * Today's date as APOD counts it: api.nasa.gov turns the day over at midnight
- * US Eastern time, not UTC, and rejects a date it considers in the future.
- */
-function apodToday(): string {
-  // en-CA formats dates as YYYY-MM-DD.
-  return new Intl.DateTimeFormat("en-CA", {
-    timeZone: "America/New_York",
-  }).format(new Date());
+/** The feed's date code for a `YYYY-MM-DD` date: `YYMMDD`. */
+function toDateCode(date: string): string {
+  return date.slice(2).replaceAll("-", "");
 }
 
-/** The `YYYY-MM-DD` date `days` days before `date`. */
-function daysBefore(date: string, days: number): string {
-  // Noon keeps the arithmetic clear of any day boundary.
-  const time = new Date(`${date}T12:00:00Z`).getTime() - days * 86_400_000;
-  return new Date(time).toISOString().slice(0, 10);
-}
-
-/** One call to the APOD endpoint, for one given day. */
-async function fetchDay(apiKey: string, date: string): Promise<ApodResult> {
-  const url = new URL(APOD_ENDPOINT);
-  url.searchParams.set("api_key", apiKey);
-  // Ask for a still for the days when the APOD is an embedded video.
-  url.searchParams.set("thumbs", "true");
-  url.searchParams.set("date", date);
+/**
+ * Fetch the picture of a given day (`YYYY-MM-DD`), or without one the latest
+ * published picture.
+ */
+export async function getApod(date?: string): Promise<ApodResult> {
+  const url =
+    date === undefined
+      ? `${APOD_ENDPOINT}?per_page=1`
+      : `${APOD_ENDPOINT}/${toDateCode(date)}`;
 
   let response: Response;
   try {
@@ -170,64 +314,24 @@ async function fetchDay(apiKey: string, date: string): Promise<ApodResult> {
     return { status: "unavailable" };
   }
 
-  // api.nasa.gov answers 403 to a missing or invalid key.
-  if (response.status === 401 || response.status === 403) {
-    return { status: "unauthorized" };
-  }
-
+  // A day without a picture answers 404, which is just as unavailable.
   if (!response.ok) return { status: "unavailable" };
 
-  let payload: ApodResponse;
+  let payload: unknown;
   try {
-    payload = (await response.json()) as ApodResponse;
+    payload = await response.json();
   } catch {
     return { status: "unavailable" };
   }
 
-  if (isPlaceholder(payload)) return { status: "unavailable" };
+  // The list answers an array, the single day route a bare entry.
+  const entry = (Array.isArray(payload) ? payload[0] : payload) as
+    | ApodBasicEntry
+    | undefined;
+  const picture =
+    entry !== undefined && entry !== null ? toPicture(entry) : null;
 
-  return { status: "ok", picture: toPicture(payload) };
-}
-
-/**
- * Whether the API answered with the science.nasa.gov page chrome instead of a
- * picture. Since apod.nasa.gov started redirecting to science.nasa.gov/apod/,
- * the API scrapes the wrong page and returns, with a 200, the "NASA Science"
- * site logo as the picture of any day.
- */
-function isPlaceholder(payload: ApodResponse): boolean {
-  return [payload.url, payload.hdurl].some((url) =>
-    url?.includes("/nasa-child/assets/images/nasa-logo"),
-  );
-}
-
-/**
- * Fetch the picture of a given day (`YYYY-MM-DD`), or without one the latest
- * published picture.
- *
- * The latest picture is always asked for by its date: the endpoint called
- * without one has been seen answering a bare 500 while every dated request,
- * today's included, succeeds. Should today's still be missing, the previous
- * days are tried in turn.
- *
- * The API key is read from the environment on the server and never reaches the
- * browser.
- */
-export async function getApod(date?: string): Promise<ApodResult> {
-  const apiKey = process.env.NASA_API_KEY;
-
-  if (apiKey === undefined || apiKey === "") return { status: "unauthorized" };
-
-  if (date !== undefined) return fetchDay(apiKey, date);
-
-  const today = apodToday();
-  let result: ApodResult = { status: "unavailable" };
-
-  for (let attempt = 0; attempt < LATEST_ATTEMPTS; attempt++) {
-    result = await fetchDay(apiKey, daysBefore(today, attempt));
-    // A rejected key will not get better on another day.
-    if (result.status !== "unavailable") return result;
-  }
-
-  return result;
+  return picture === null
+    ? { status: "unavailable" }
+    : { status: "ok", picture };
 }
