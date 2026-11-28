@@ -1,5 +1,4 @@
 import type { ApsisType } from "@/lib/apsides";
-import type { DistanceUnit, ScaleMode } from "@/lib/distances";
 import type { EclipseType } from "@/lib/eclipses";
 import type { MoonPhaseKey, MoonQuarterKey } from "@/lib/moon";
 import type { SkyBodyId } from "@/lib/sky";
@@ -46,14 +45,33 @@ const fr = {
   },
 
   location: {
-    title: "Votre emplacement",
+    title: "Lieu d'observation",
+    choose: "Choisir un lieu",
+    change: "Changer de lieu",
     placeholder: "Rechercher une ville ou une adresse…",
+    searchLabel: "Rechercher un lieu",
     useMyPosition: "Utiliser ma position",
-    myPosition: "Ma position",
+    locating: "Localisation en cours…",
+    recent: "Lieux récents",
+    noResults: (query: string) => `Aucun lieu trouvé pour « ${query} ».`,
+    searchFailed:
+      "La recherche de lieux ne répond pas. Réessayez dans un instant.",
+    geoDenied:
+      "Votre navigateur refuse de partager votre position. Autorisez-la dans ses réglages, ou cherchez une ville.",
+    geoUnavailable:
+      "Votre position n'a pas pu être déterminée. Cherchez une ville à la place.",
+    geoUnsupported:
+      "Ce navigateur ne sait pas donner votre position. Cherchez une ville à la place.",
+    notUsed: (tab: string) => `${tab} ne dépend pas du lieu choisi.`,
   },
 
   tabs: {
     label: "Sections",
+    menu: "Menu",
+    groups: {
+      tonight: "Ce soir",
+      sunMoon: "Soleil et Lune",
+    },
     apod: "Photo du jour",
     weather: "Météo",
     eclipses: "Éclipses",
@@ -62,7 +80,6 @@ const fr = {
     apsides: "Apsides",
     night: "Ciel du soir",
     transits: "Transits",
-    distances: "Distances",
   },
 
   apod: {
@@ -369,49 +386,6 @@ const fr = {
       partial: "Partiellement visible",
     } satisfies Record<TransitVisibility, string>,
   },
-
-  distances: {
-    intro:
-      "Saisissez des objets et leur distance à la Terre pour les placer sur un même segment et mesurer l'écart qui les sépare.",
-    unitLabel: "Unité",
-    units: {
-      ly: "Années-lumière",
-      km: "Kilomètres",
-      au: "Unités astronomiques",
-      pc: "Parsecs",
-    } satisfies Record<DistanceUnit, string>,
-    scaleLabel: "Échelle",
-    scales: {
-      linear: "Linéaire",
-      log: "Logarithmique",
-    } satisfies Record<ScaleMode, string>,
-    scaleHints: {
-      linear:
-        "Échelle réelle : chaque point est placé proportionnellement à sa distance, quitte à écraser les objets proches contre la Terre.",
-      log: "Chaque graduation multiplie la distance par dix, ce qui sépare des objets d'ordres de grandeur très différents. La Terre est placée à l'origine par convention.",
-    } satisfies Record<ScaleMode, string>,
-    objectsSection: "Objets",
-    nameLabel: "Nom",
-    distanceLabel: (unit: string) => `Distance (${unit})`,
-    namePlaceholders: ["ex. Sagittarius A*", "ex. TON 618"],
-    namePlaceholderOther: "Nom de l'objet",
-    distancePlaceholders: ["ex. 26 670", "ex. 10,4e9"],
-    add: "Ajouter un objet",
-    remove: (name: string) => `Retirer ${name}`,
-    invalid: "Saisissez un nombre positif (ex. 26 670 ou 1,04e10).",
-    unnamed: (index: number) => `Objet ${index}`,
-    earth: "Terre",
-    scaleSection: "Comparaison",
-    empty:
-      "Saisissez au moins une distance pour placer un objet sur le segment.",
-    scaleLabelAria:
-      "Objets placés sur un segment selon leur distance à la Terre",
-    fromEarth: "depuis la Terre",
-    gap: (distance: string, name: string) => `${distance} de plus que ${name}`,
-    ratio: (ratio: string, name: string) =>
-      `${ratio} fois plus loin que ${name}`,
-    same: (name: string) => `à la même distance que ${name}`,
-  },
 };
 
 export type Dictionary = typeof fr;
@@ -431,14 +405,32 @@ const en: Dictionary = {
   },
 
   location: {
-    title: "Your location",
+    title: "Observing location",
+    choose: "Choose a location",
+    change: "Change location",
     placeholder: "Search for a city or an address…",
+    searchLabel: "Search for a place",
     useMyPosition: "Use my position",
-    myPosition: "My position",
+    locating: "Locating…",
+    recent: "Recent places",
+    noResults: (query: string) => `No place found for "${query}".`,
+    searchFailed: "Place search isn't responding. Try again in a moment.",
+    geoDenied:
+      "Your browser won't share your position. Allow it in its settings, or search for a city.",
+    geoUnavailable:
+      "Your position couldn't be determined. Search for a city instead.",
+    geoUnsupported:
+      "This browser can't give your position. Search for a city instead.",
+    notUsed: (tab: string) => `${tab} doesn't depend on the chosen location.`,
   },
 
   tabs: {
     label: "Sections",
+    menu: "Menu",
+    groups: {
+      tonight: "Tonight",
+      sunMoon: "Sun and Moon",
+    },
     apod: "Picture of the day",
     weather: "Weather",
     eclipses: "Eclipses",
@@ -447,7 +439,6 @@ const en: Dictionary = {
     apsides: "Apsides",
     night: "Night sky",
     transits: "Transits",
-    distances: "Distances",
   },
 
   apod: {
@@ -741,48 +732,6 @@ const en: Dictionary = {
       full: "Fully visible",
       partial: "Partly visible",
     },
-  },
-
-  distances: {
-    intro:
-      "Enter objects and their distance from the Earth to place them on the same segment and see the gap between them.",
-    unitLabel: "Unit",
-    units: {
-      ly: "Light-years",
-      km: "Kilometres",
-      au: "Astronomical units",
-      pc: "Parsecs",
-    },
-    scaleLabel: "Scale",
-    scales: {
-      linear: "Linear",
-      log: "Logarithmic",
-    },
-    scaleHints: {
-      linear:
-        "True scale: each dot sits in proportion to its distance, even if nearby objects get squeezed against the Earth.",
-      log: "Each tick multiplies the distance by ten, which pulls apart objects of very different orders of magnitude. The Earth sits at the origin by convention.",
-    },
-    objectsSection: "Objects",
-    nameLabel: "Name",
-    distanceLabel: (unit: string) => `Distance (${unit})`,
-    namePlaceholders: ["e.g. Sagittarius A*", "e.g. TON 618"],
-    namePlaceholderOther: "Object name",
-    distancePlaceholders: ["e.g. 26,670", "e.g. 10.4e9"],
-    add: "Add an object",
-    remove: (name: string) => `Remove ${name}`,
-    invalid: "Enter a positive number (e.g. 26,670 or 1.04e10).",
-    unnamed: (index: number) => `Object ${index}`,
-    earth: "Earth",
-    scaleSection: "Comparison",
-    empty: "Enter at least one distance to place an object on the segment.",
-    scaleLabelAria:
-      "Objects placed on a segment by their distance from the Earth",
-    fromEarth: "from the Earth",
-    gap: (distance: string, name: string) => `${distance} beyond ${name}`,
-    ratio: (ratio: string, name: string) =>
-      `${ratio} times farther than ${name}`,
-    same: (name: string) => `as far as ${name}`,
   },
 };
 

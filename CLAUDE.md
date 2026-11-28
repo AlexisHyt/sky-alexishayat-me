@@ -16,7 +16,7 @@ Sky (`sky.alexishayat.me`) is a Next.js 16 app bundling several sky-observation
 tools as tabs around one **location shared across the whole page**: Astronomy
 Picture of the Day, weather, solar eclipses, Moon phases, Sun, apsides
 (perigee/apogee, perihelion/aphelion), a 3D night sky, and Mercury/Venus solar
-transits, plus a distance comparator. `README.md` (in French) documents each tab's behavior and the
+transits. `README.md` (in French) documents each tab's behavior and the
 astronomical/technical reasoning in detail — read it before touching a tab's
 logic, it explains *why* the math and caching are shaped the way they are.
 
@@ -42,7 +42,6 @@ bun run check:eclipses:global
 bun run check:apsides
 bun run check:sky
 bun run check:transits
-bun run check:distances
 bun run check:nasa
 bun run check:apod       # hits science.nasa.gov — needs network
 bun run check:weather    # hits OpenWeatherMap — needs network + OPEN_WEATHER_API_KEY
@@ -77,7 +76,7 @@ it reads NASA's public "APOD Basic" feed on science.nasa.gov (the old
 
 **Per-domain triad.** Every tab follows the same three-layer split, named
 consistently by domain (`sun`, `moon`, `eclipses`, `apsides`, `sky`,
-`transits`, `weather`, `apod`, `distances`):
+`transits`, `weather`, `apod`):
 
 - `lib/<domain>.ts` — pure calculation, almost entirely built on
   `astronomy-engine`. No React, no Next.js.
@@ -86,18 +85,21 @@ consistently by domain (`sun`, `moon`, `eclipses`, `apsides`, `sky`,
   `lib` call.
 - `app/components/<Domain>App.tsx` (+ helper components) — the client UI.
 
-`distances` is the one exception: it has no data source and no server work
-(the visitor types every distance), so it skips the Server Action and its
-component calls `lib/distances.ts` directly.
-
 When changing a tab's behavior, figure out which layer actually owns it
 first — most of the interesting logic lives in `lib/`, not in the component.
 
 **Location lifting.** `app/components/SkyApp.tsx` owns the single `location`
 state and the active tab, and passes `location` down to every tab that needs
-it (weather, eclipses, moon, sun, night sky, transits). APOD, apsides and distances
-are location-independent and ignore it. `LocationPicker.tsx` is the only place
-that mutates it (search via Nominatim/OpenStreetMap, or the Geolocation API).
+it (weather, eclipses, moon, sun, night sky, transits). APOD and apsides are
+location-independent and ignore it. `LocationPicker.tsx` is the only place
+that picks a new one (search via Nominatim/OpenStreetMap, or the Geolocation
+API); `SkyApp` saves it to `localStorage` through `location-storage.ts` and
+restores it after mount, like the locale.
+
+**Navigation.** `SkyApp` lays the page out as a sidebar on `lg` and up (the
+location card, then the tabs grouped into two families in `GROUPS`), and as
+a bar with the location chip and a "Menu" button below that. Tab and UI icons
+are line SVGs from `app/components/icons.tsx`, not emoji.
 
 **Caching is grid-based, not per-request.** Server Actions round coordinates
 to a grid (0.1° for weather, 0.5° for eclipses/transits) before calling the
