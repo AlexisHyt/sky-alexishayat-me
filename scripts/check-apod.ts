@@ -1,4 +1,19 @@
-import { buildApodPageUrl, getApod } from "@/lib/apod";
+import { type ApodPicture, buildApodPageUrl, getApod } from "@/lib/apod";
+
+/** Unwrap a result, failing loudly with the reason NASA gave none. */
+async function fetchPicture(date?: string): Promise<ApodPicture> {
+  const result = await getApod(date);
+
+  if (result.status === "unauthorized") {
+    throw new Error("Clé NASA refusée ou absente (NASA_API_KEY).");
+  }
+
+  if (result.status === "unavailable") {
+    throw new Error(`API APOD indisponible${date ? ` pour le ${date}` : ""}.`);
+  }
+
+  return result.picture;
+}
 
 /**
  * Days kept as fixtures: a plain image, an embedded video served with its
@@ -12,7 +27,7 @@ const FIXTURES = [
 ] as const;
 
 async function main() {
-  const today = await getApod();
+  const today = await fetchPicture();
 
   if (!/^\d{4}-\d{2}-\d{2}$/.test(today.date)) {
     throw new Error(`Date inattendue: ${today.date}.`);
@@ -45,7 +60,7 @@ async function main() {
   );
 
   for (const fixture of FIXTURES) {
-    const picture = await getApod(fixture.date);
+    const picture = await fetchPicture(fixture.date);
 
     if (picture.date !== fixture.date) {
       throw new Error(

@@ -3,7 +3,7 @@
 import { useEffect, useState, useTransition } from "react";
 import { fetchApod } from "@/app/actions/apod";
 import { useFormatters, useI18n } from "@/app/i18n/context";
-import type { ApodPicture } from "@/lib/apod";
+import type { ApodPicture, ApodResult } from "@/lib/apod";
 
 /** Link styled as the discreet, underlined links used across the site. */
 function SourceLink({ href, children }: { href: string; children: string }) {
@@ -93,7 +93,7 @@ function ApodMedia({ picture }: { picture: ApodPicture }) {
 export default function ApodApp() {
   const { t } = useI18n();
   const fmt = useFormatters();
-  const [picture, setPicture] = useState<ApodPicture | null>(null);
+  const [result, setResult] = useState<ApodResult | null>(null);
   const [failed, setFailed] = useState(false);
   const [isPending, startTransition] = useTransition();
 
@@ -101,7 +101,7 @@ export default function ApodApp() {
     setFailed(false);
     startTransition(async () => {
       try {
-        setPicture(await fetchApod());
+        setResult(await fetchApod());
       } catch (e) {
         setFailed(true);
         console.error(e);
@@ -109,7 +109,9 @@ export default function ApodApp() {
     });
   }, []);
 
-  if (isPending && picture === null) {
+  const picture = result?.status === "ok" ? result.picture : null;
+
+  if (isPending && result === null) {
     return (
       <div className="flex flex-col gap-4">
         <div className="aspect-[3/2] w-full animate-pulse rounded-2xl bg-white/4" />
@@ -119,10 +121,18 @@ export default function ApodApp() {
     );
   }
 
-  if (failed) {
+  if (failed || result?.status === "unavailable") {
     return (
       <div className="rounded-xl border border-red-500/20 bg-red-500/10 px-5 py-4 text-sm text-red-400">
         {t.apod.error}
+      </div>
+    );
+  }
+
+  if (result?.status === "unauthorized") {
+    return (
+      <div className="rounded-xl border border-red-500/20 bg-red-500/10 px-5 py-4 text-sm text-red-400">
+        {t.apod.errorUnauthorized}
       </div>
     );
   }

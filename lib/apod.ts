@@ -119,35 +119,115 @@ function toPicture(payload: ApodResponse): ApodPicture {
 }
 
 /**
- * Fetch the picture of the day. Without a `date` (`YYYY-MM-DD`), NASA returns
- * the latest published one.
- *
- * The API key is read from the environment on the server and never reaches the
- * browser.
+ * What the tab gets back: either a picture, or the reason there is none. The
+ * two failures are told apart because they call for different fixes — one is
+ * the API key, the other is NASA's side.
  */
-export async function getApod(date?: string): Promise<ApodPicture> {
-  const apiKey = process.env.NASA_API_KEY;
+export type ApodResult =
+  | { status: "ok"; picture: ApodPicture }
+  | { status: "unauthorized" }
+  | { status: "unavailable" };
 
-  if (apiKey === undefined || apiKey === "") {
-    throw new Error("NASA_API_KEY absente de l'environnement.");
-  }
+/**
+ * How many days to walk back when the latest picture is asked for: today, then
+ * the two days before, in case today's is not served yet.
+ */
+const LATEST_ATTEMPTS = 3;
 
+/**
+ * Today's date as APOD counts it: api.nasa.gov turns the day over at midnight
+ * US Eastern time, not UTC, and rejects a date it considers in the future.
+ */
+function apodToday(): string {
+  // en-CA formats dates as YYYY-MM-DD.
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/New_York",
+  }).format(new Date());
+}
+
+/** The `YYYY-MM-DD` date `days` days before `date`. */
+function daysBefore(date: string, days: number): string {
+  // Noon keeps the arithmetic clear of any day boundary.
+  const time = new Date(`${date}T12:00:00Z`).getTime() - days * 86_400_000;
+  return new Date(time).toISOString().slice(0, 10);
+}
+
+/** One call to the APOD endpoint, for one given day. */
+async function fetchDay(apiKey: string, date: string): Promise<ApodResult> {
   const url = new URL(APOD_ENDPOINT);
   url.searchParams.set("api_key", apiKey);
   // Ask for a still for the days when the APOD is an embedded video.
   url.searchParams.set("thumbs", "true");
-  if (date !== undefined) url.searchParams.set("date", date);
+  url.searchParams.set("date", date);
 
-  const response = await fetch(url, {
-    method: "GET",
-    signal: AbortSignal.timeout(TIMEOUT_MS),
-  });
-
-  if (!response.ok) {
-    throw new Error(
-      `L'API APOD de la NASA a répondu ${response.status} ${response.statusText}.`,
-    );
+  let response: Response;
+  try {
+    response = await fetch(url, {
+      method: "GET",
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+  } catch {
+    return { status: "unavailable" };
   }
 
-  return toPicture((await response.json()) as ApodResponse);
+  // api.nasa.gov answers 403 to a missing or invalid key.
+  if (response.status === 401 || response.status === 403) {
+    return { status: "unauthorized" };
+  }
+
+  if (!response.ok) return { status: "unavailable" };
+
+  let payload: ApodResponse;
+  try {
+    payload = (await response.json()) as ApodResponse;
+  } catch {
+    return { status: "unavailable" };
+  }
+
+  if (isPlaceholder(payload)) return { status: "unavailable" };
+
+  return { status: "ok", picture: toPicture(payload) };
+}
+
+/**
+ * Whether the API answered with the science.nasa.gov page chrome instead of a
+ * picture. Since apod.nasa.gov started redirecting to science.nasa.gov/apod/,
+ * the API scrapes the wrong page and returns, with a 200, the "NASA Science"
+ * site logo as the picture of any day.
+ */
+function isPlaceholder(payload: ApodResponse): boolean {
+  return [payload.url, payload.hdurl].some((url) =>
+    url?.includes("/nasa-child/assets/images/nasa-logo"),
+  );
+}
+
+/**
+ * Fetch the picture of a given day (`YYYY-MM-DD`), or without one the latest
+ * published picture.
+ *
+ * The latest picture is always asked for by its date: the endpoint called
+ * without one has been seen answering a bare 500 while every dated request,
+ * today's included, succeeds. Should today's still be missing, the previous
+ * days are tried in turn.
+ *
+ * The API key is read from the environment on the server and never reaches the
+ * browser.
+ */
+export async function getApod(date?: string): Promise<ApodResult> {
+  const apiKey = process.env.NASA_API_KEY;
+
+  if (apiKey === undefined || apiKey === "") return { status: "unauthorized" };
+
+  if (date !== undefined) return fetchDay(apiKey, date);
+
+  const today = apodToday();
+  let result: ApodResult = { status: "unavailable" };
+
+  for (let attempt = 0; attempt < LATEST_ATTEMPTS; attempt++) {
+    result = await fetchDay(apiKey, daysBefore(today, attempt));
+    // A rejected key will not get better on another day.
+    if (result.status !== "unavailable") return result;
+  }
+
+  return result;
 }

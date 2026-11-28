@@ -67,6 +67,8 @@ const fr = {
 
   apod: {
     error: "Impossible de récupérer la photo du jour de la NASA.",
+    errorUnauthorized:
+      "Clé NASA refusée. Vérifiez NASA_API_KEY dans le fichier .env.",
     intro:
       "Chaque jour, la NASA publie une image de l'Univers accompagnée de son explication, écrite par un astronome.",
     videoBadge: "Vidéo du jour",
@@ -453,6 +455,8 @@ const en: Dictionary = {
 
   apod: {
     error: "Could not fetch NASA's picture of the day.",
+    errorUnauthorized:
+      "NASA key rejected. Check NASA_API_KEY in the .env file.",
     intro:
       "Every day, NASA publishes an image of our universe along with its explanation, written by an astronomer.",
     videoBadge: "Video of the day",
