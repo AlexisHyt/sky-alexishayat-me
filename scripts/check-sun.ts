@@ -1,4 +1,4 @@
-import { formatDurationHM } from "@/app/components/formatters";
+import { formatDurationHM } from "@/components/ui/formatters";
 import { getSunWeek, SUN_WEEK_DAYS } from "@/lib/sun";
 
 const DAY_MS = 24 * 60 * 60 * 1000;

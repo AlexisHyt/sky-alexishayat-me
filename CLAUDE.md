@@ -83,23 +83,38 @@ consistently by domain (`sun`, `moon`, `eclipses`, `apsides`, `sky`,
 - `app/actions/<domain>.ts` — the `"use server"` boundary: input validation,
   coordinate rounding, and `"use cache"` + `cacheLife(...)` wrapping around the
   `lib` call.
-- `app/components/<Domain>App.tsx` (+ helper components) — the client UI.
+- `components/<domain>/<Domain>App.tsx` (+ helper components in the same
+  folder) — the client UI, rendered by its route `app/<route>/page.tsx`.
 
 When changing a tab's behavior, figure out which layer actually owns it
 first — most of the interesting logic lives in `lib/`, not in the component.
 
-**Location lifting.** `app/components/SkyApp.tsx` owns the single `location`
-state and the active tab, and passes `location` down to every tab that needs
-it (weather, eclipses, moon, sun, night sky, transits). APOD and apsides are
+**Routing.** Each tab is its own static route, `app/<route>/page.tsx` (`/apod`,
+`/weather`, `/night-sky`, `/sun`, `/moon`, `/eclipses`, `/transits`,
+`/apsides`); `/` redirects to `/apod` via `redirects()` in `next.config.ts`.
+A page only sets its `metadata.title` (from the French dictionary) and renders
+its `<Domain>App`. Tab ids, their routes, `GROUPS` and the location-free set
+live in `components/layout/tabs.ts`.
+
+**Location lifting.** `components/location/LocationProvider.tsx` owns the
+single `location` state; it sits in the root layout, so it survives
+navigation between routes. Tabs that need it read it with `useLocation()`
+(weather, eclipses, moon, sun, night sky, transits); APOD and apsides are
 location-independent and ignore it. `LocationPicker.tsx` is the only place
 that picks a new one (search via Nominatim/OpenStreetMap, or the Geolocation
-API); `SkyApp` saves it to `localStorage` through `location-storage.ts` and
-restores it after mount, like the locale.
+API); the provider saves it to `localStorage` through `location-storage.ts`
+and restores it after mount, like the locale.
 
-**Navigation.** `SkyApp` lays the page out as a sidebar on `lg` and up (the
-location card, then the tabs grouped into two families in `GROUPS`), and as
+**Navigation.** `app/layout.tsx` renders the header, footer and
+`components/layout/SkyShell.tsx` around every page. `SkyShell` derives the
+active tab from `usePathname()` and lays the page out as a sidebar on `lg`
+and up (the location card, then `<Link>`s grouped into two families), and as
 a bar with the location chip and a "Menu" button below that. Tab and UI icons
-are line SVGs from `app/components/icons.tsx`, not emoji.
+are line SVGs from `components/ui/icons.tsx`, not emoji.
+
+**Components layout.** `components/` (at the repo root, not under `app/`) is
+sorted by folder: `layout/` (page frame), `location/`, `ui/` (icons,
+formatters), `three/` (shared Three.js stage), then one folder per domain.
 
 **Caching is grid-based, not per-request.** Server Actions round coordinates
 to a grid (0.1° for weather, 0.5° for eclipses/transits) before calling the
@@ -119,7 +134,7 @@ locale) can still throw.
 
 **Three.js scenes** (`OrbitScene.tsx` for apsides, `StarSphere.tsx` for the
 night sky) share rendering boilerplate — renderer, camera, controls, HTML
-label layer, resize, pause-when-offscreen — via `app/components/three/stage.ts`.
+label layer, resize, pause-when-offscreen — via `components/three/stage.ts`.
 Both are loaded with `next/dynamic({ ssr: false })` to keep Three.js out of
 the initial bundle and server render.
 
@@ -130,7 +145,7 @@ to both. The active locale lives in `localStorage`, read only after mount
 (`app/i18n/context.tsx`'s `LocaleProvider`), so server and first client paint
 are always French and hydration never mismatches. Components read strings via
 `useI18n().t`, never hardcoded text; locale-aware number/date formatting goes
-through `useFormatters()` (backed by `app/components/formatters.ts`), not
+through `useFormatters()` (backed by `components/ui/formatters.ts`), not
 inline `Intl` calls or template strings.
 
 **Styling.** Tailwind v4, imported directly in `app/globals.css` (`@import

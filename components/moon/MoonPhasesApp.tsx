@@ -3,19 +3,16 @@
 import { useEffect, useState, useTransition } from "react";
 import { fetchMoonWeek } from "@/app/actions/moon";
 import { useFormatters, useI18n } from "@/app/i18n/context";
+import { useLocation } from "@/components/location/LocationProvider";
 import type { MoonWeek } from "@/lib/moon";
-import type { Location } from "./LocationPicker";
 import MoonDisc from "./MoonDisc";
-
-interface Props {
-  location: Location | null;
-}
 
 function isWaxing(phaseAngle: number) {
   return phaseAngle < 180;
 }
 
-export default function MoonPhasesApp({ location }: Props) {
+export default function MoonPhasesApp() {
+  const { location } = useLocation();
   const { t } = useI18n();
   const fmt = useFormatters();
   const [week, setWeek] = useState<MoonWeek | null>(null);

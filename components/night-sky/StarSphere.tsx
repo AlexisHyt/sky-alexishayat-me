@@ -5,6 +5,7 @@ import * as THREE from "three";
 import { CSS2DObject } from "three/addons/renderers/CSS2DRenderer.js";
 import { useI18n } from "@/app/i18n/context";
 import type { Dictionary } from "@/app/i18n/dictionaries";
+import { createStage } from "@/components/three/stage";
 import type { ConstellationLines } from "@/lib/constellations";
 import type { Matrix3 } from "@/lib/sidereal";
 import type { SkyBody, SkyBodyId } from "@/lib/sky";
@@ -13,7 +14,6 @@ import {
   kelvinToRgb,
   type StarCatalogue,
 } from "@/lib/star-catalogue";
-import { createStage } from "./three/stage";
 
 interface Props {
   /** Local apparent sidereal time to show, in hours */

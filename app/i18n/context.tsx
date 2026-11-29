@@ -28,7 +28,7 @@ import {
   formatTime,
   formatTimeAtOffset,
   formatTimeWithZone,
-} from "@/app/components/formatters";
+} from "@/components/ui/formatters";
 import {
   DEFAULT_LOCALE,
   DICTIONARIES,

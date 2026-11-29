@@ -2,20 +2,16 @@
 
 import { useEffect, useState, useTransition } from "react";
 import { fetchWeather } from "@/app/actions/weather";
-import { formatUtcOffset } from "@/app/components/formatters";
 import { useFormatters, useI18n } from "@/app/i18n/context";
+import { useLocation } from "@/components/location/LocationProvider";
+import { formatUtcOffset } from "@/components/ui/formatters";
 import type {
   ForecastDay,
   WeatherReport,
   WeatherResult,
   WeatherSlice,
 } from "@/lib/weather";
-import type { Location } from "./LocationPicker";
 import WeatherIcon from "./WeatherIcon";
-
-interface Props {
-  location: Location | null;
-}
 
 /** A day carries no clock time: noon keeps it on the right day everywhere. */
 function dayISO(date: string): string {
@@ -249,7 +245,8 @@ function DayRow({
   );
 }
 
-export default function WeatherApp({ location }: Props) {
+export default function WeatherApp() {
+  const { location } = useLocation();
   const { locale, t } = useI18n();
   const [result, setResult] = useState<WeatherResult | null>(null);
   const [failed, setFailed] = useState(false);

@@ -7,18 +7,15 @@ import {
   fetchGlobalTotalEclipsesPage,
 } from "@/app/actions/eclipses";
 import { useI18n } from "@/app/i18n/context";
+import { useLocation } from "@/components/location/LocationProvider";
 import EclipseCard from "./EclipseCard";
-import type { Location } from "./LocationPicker";
 
 type ViewMode = "local" | "global";
 
-interface Props {
-  location: Location | null;
-}
-
 const GLOBAL_PAGE_SIZE = 10;
 
-export default function EclipsesApp({ location }: Props) {
+export default function EclipsesApp() {
+  const { location } = useLocation();
   const { t } = useI18n();
   const [mode, setMode] = useState<ViewMode>("local");
   const [localEclipses, setLocalEclipses] = useState<EclipseWithPath[] | null>(

@@ -2,6 +2,11 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   cacheComponents: true,
+  // Each tool is its own route; the home page opens the picture of the day.
+  // Temporary, so the default tool can change without browsers caching it.
+  async redirects() {
+    return [{ source: "/", destination: "/apod", permanent: false }];
+  },
   cacheLife: {
     // OpenWeatherMap refreshes its own data roughly every ten minutes, and the
     // free plan is metered — twice over, since the tab calls two endpoints:

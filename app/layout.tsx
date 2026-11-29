@@ -1,5 +1,9 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import SiteFooter from "@/components/layout/SiteFooter";
+import SiteHeader from "@/components/layout/SiteHeader";
+import SkyShell from "@/components/layout/SkyShell";
+import { LocationProvider } from "@/components/location/LocationProvider";
 import "./globals.css";
 import { LocaleProvider } from "./i18n/context";
 
@@ -18,7 +22,10 @@ const description =
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://sky.alexishayat.me"),
-  title: "Sky — Le ciel, depuis chez vous",
+  title: {
+    default: "Sky — Le ciel, depuis chez vous",
+    template: "%s — Sky",
+  },
   description,
   applicationName: "Sky",
   keywords: [
@@ -58,7 +65,21 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased dark`}
     >
       <body className="min-h-full flex flex-col bg-[#07070f] text-white">
-        <LocaleProvider>{children}</LocaleProvider>
+        <LocaleProvider>
+          <LocationProvider>
+            <div className="flex flex-col flex-1 items-center bg-[#07070f]">
+              {/* Stars background */}
+              <div className="pointer-events-none fixed inset-0 bg-[radial-gradient(ellipse_at_top,_#1a1040_0%,_#07070f_70%)]" />
+
+              <main className="relative z-10 flex w-full max-w-6xl flex-col gap-10 px-4 py-12 sm:px-6">
+                <SiteHeader />
+                <SkyShell>{children}</SkyShell>
+              </main>
+
+              <SiteFooter />
+            </div>
+          </LocationProvider>
+        </LocaleProvider>
       </body>
     </html>
   );

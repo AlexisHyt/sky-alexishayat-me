@@ -3,18 +3,14 @@
 import { useEffect, useState, useTransition } from "react";
 import { fetchTransitsForLocation } from "@/app/actions/transits";
 import { useFormatters, useI18n } from "@/app/i18n/context";
+import { useLocation } from "@/components/location/LocationProvider";
 import type {
   TransitContact,
   TransitEvent,
   TransitPlanet,
   TransitVisibility,
 } from "@/lib/transits";
-import type { Location } from "./LocationPicker";
 import TransitDisc from "./TransitDisc";
-
-interface Props {
-  location: Location | null;
-}
 
 const PLANET_SYMBOL: Record<TransitPlanet, string> = {
   mercury: "☿",
@@ -221,7 +217,8 @@ function TransitCard({
   );
 }
 
-export default function TransitsApp({ location }: Props) {
+export default function TransitsApp() {
+  const { location } = useLocation();
   const { t } = useI18n();
   const [transits, setTransits] = useState<TransitEvent[] | null>(null);
   const [fromISO, setFromISO] = useState<string | null>(null);

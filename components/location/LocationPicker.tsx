@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { useFormatters, useI18n } from "@/app/i18n/context";
-import { Icon } from "./icons";
+import { Icon } from "@/components/ui/icons";
 import { readRecentLocations } from "./location-storage";
 
 export interface Location {

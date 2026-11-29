@@ -192,7 +192,7 @@ bun run build
 - Les endpoints 2.5 donnent le fuseau de l'emplacement sous forme de décalage en secondes, pas de nom IANA : les instants sont donc décalés de ce montant puis lus en UTC, et le décalage est affiché tel quel (`UTC+2`).
 - Chaque tranche est datée dans le fuseau de l'emplacement, sinon un visiteur éloigné verrait ses journées coupées à la mauvaise heure. Les heures de cet onglet suivent d'ailleurs l'emplacement et non le navigateur, contrairement au reste du site : un lever de Soleil à Sydney n'a de sens qu'à l'heure de Sydney.
 - Le point de rosée n'est pas fourni par ces endpoints : il est calculé depuis la température et l'humidité par la formule de Magnus, à quelques dixièmes de degré près. `check:weather` compare la formule à deux cas connus avant de s'y fier.
-- Les icônes météo sont dessinées dans `app/components/WeatherIcon.tsx` à partir de disques et de segments ; le croissant de Lune est découpé au masque SVG, ce qui le rend indépendant du fond.
+- Les icônes météo sont dessinées dans `components/weather/WeatherIcon.tsx` à partir de disques et de segments ; le croissant de Lune est découpé au masque SVG, ce qui le rend indépendant du fond.
 - Les transits de Mercure et de Vénus sont deux séries indépendantes : `lib/transits.ts` les fusionne en avançant à chaque fois la planète dont le transit suivant est le plus proche.
 - Les contacts renvoyés par astronomy-engine sont géocentriques ; la parallaxe de l'observateur les décale de quelques minutes au plus, à comparer aux heures que dure un transit.
 - La fenêtre observable est l'intersection du transit avec le jour : la hauteur du Soleil est balayée toutes les 5 min, puis chaque passage de l'horizon est affiné par dichotomie à la seconde. Aux hautes latitudes la fenêtre peut contenir un coucher *et* un lever, d'où une liste d'intervalles.
@@ -207,7 +207,7 @@ bun run build
 - Les semaines lunaire et solaire sont calculées à partir du minuit local envoyé par le client, pour que les jours correspondent au calendrier du visiteur.
 - Chaque lever de Soleil est apparié au coucher qui le suit, et non à celui du même jour civil, pour que la durée du jour reste correcte aux hautes latitudes.
 - Les altitudes du Soleil sont corrigées de la réfraction atmosphérique.
-- `app/components/three/stage.ts` regroupe le socle Three.js réutilisable : rendu, caméra, contrôles, calque de libellés HTML, redimensionnement et boucle de rendu mise en pause hors écran.
+- `components/three/stage.ts` regroupe le socle Three.js réutilisable : rendu, caméra, contrôles, calque de libellés HTML, redimensionnement et boucle de rendu mise en pause hors écran.
 - Three.js est chargé via `next/dynamic` avec `ssr: false`, pour rester hors du bundle initial et du rendu serveur.
 - Les orbites sont construites à partir des deux apsides réelles : demi-grand axe `a = (r_péri + r_apo) / 2` et excentricité `e = (r_apo − r_péri) / (r_apo + r_péri)`.
 - La position d'un corps sur son orbite est donnée par son anomalie vraie, mesurée comme l'écart entre sa longitude écliptique actuelle et celle qu'il aura au prochain périapse, et par sa distance mesurée. Le corps est donc placé en coordonnées polaires réelles, pas sur l'ellipse idéalisée : l'écart résiduel est d'environ 1 % du demi-grand axe pour la Lune, dont l'orbite est fortement perturbée, et de 0,01 % pour la Terre.
@@ -222,29 +222,35 @@ bun run build
 
 ## Fichiers principaux
 
-- `app/page.tsx`
-- `app/components/SkyApp.tsx`
-- `app/components/LocationPicker.tsx`
-- `app/components/location-storage.ts`
-- `app/components/icons.tsx`
-- `app/components/ApodApp.tsx`
-- `app/components/WeatherApp.tsx`
-- `app/components/WeatherIcon.tsx`
-- `app/components/EclipsesApp.tsx`
-- `app/components/EclipseCard.tsx`
-- `app/components/EclipseMap.tsx`
-- `app/components/MoonPhasesApp.tsx`
-- `app/components/MoonDisc.tsx`
-- `app/components/SunApp.tsx`
-- `app/components/SunArc.tsx`
-- `app/components/ApsidesApp.tsx`
-- `app/components/OrbitScene.tsx`
-- `app/components/NightSkyApp.tsx`
-- `app/components/StarSphere.tsx`
-- `app/components/TransitsApp.tsx`
-- `app/components/TransitDisc.tsx`
-- `app/components/three/stage.ts`
-- `app/components/formatters.ts`
+- `app/layout.tsx` — cadre commun : en-tête, emplacement, navigation, pied de page
+- `app/<outil>/page.tsx` — une route par outil : `/apod`, `/weather`, `/night-sky`, `/sun`, `/moon`, `/eclipses`, `/transits`, `/apsides` (`/` redirige vers `/apod`)
+- `components/layout/SkyShell.tsx`
+- `components/layout/tabs.ts`
+- `components/layout/SiteHeader.tsx`
+- `components/layout/SiteFooter.tsx`
+- `components/layout/LanguageSelect.tsx`
+- `components/location/LocationProvider.tsx`
+- `components/location/LocationPicker.tsx`
+- `components/location/location-storage.ts`
+- `components/ui/icons.tsx`
+- `components/ui/formatters.ts`
+- `components/apod/ApodApp.tsx`
+- `components/weather/WeatherApp.tsx`
+- `components/weather/WeatherIcon.tsx`
+- `components/eclipses/EclipsesApp.tsx`
+- `components/eclipses/EclipseCard.tsx`
+- `components/eclipses/EclipseMap.tsx`
+- `components/moon/MoonPhasesApp.tsx`
+- `components/moon/MoonDisc.tsx`
+- `components/sun/SunApp.tsx`
+- `components/sun/SunArc.tsx`
+- `components/apsides/ApsidesApp.tsx`
+- `components/apsides/OrbitScene.tsx`
+- `components/night-sky/NightSkyApp.tsx`
+- `components/night-sky/StarSphere.tsx`
+- `components/transits/TransitsApp.tsx`
+- `components/transits/TransitDisc.tsx`
+- `components/three/stage.ts`
 - `app/actions/apod.ts`
 - `app/actions/eclipses.ts`
 - `app/actions/moon.ts`

@@ -4,13 +4,9 @@ import { useEffect, useState, useTransition } from "react";
 import { fetchSunWeek } from "@/app/actions/sun";
 import { useFormatters, useI18n } from "@/app/i18n/context";
 import type { Dictionary } from "@/app/i18n/dictionaries";
+import { useLocation } from "@/components/location/LocationProvider";
 import type { SunDay, SunWeek } from "@/lib/sun";
-import type { Location } from "./LocationPicker";
 import SunArc from "./SunArc";
-
-interface Props {
-  location: Location | null;
-}
 
 /** A rise or set time, or the reason there is none that day. */
 function riseSetCell(
@@ -24,7 +20,8 @@ function riseSetCell(
   return t.sun.regimes[day.regime];
 }
 
-export default function SunApp({ location }: Props) {
+export default function SunApp() {
+  const { location } = useLocation();
   const { t } = useI18n();
   const fmt = useFormatters();
   const [week, setWeek] = useState<SunWeek | null>(null);

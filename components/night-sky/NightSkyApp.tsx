@@ -4,13 +4,9 @@ import dynamic from "next/dynamic";
 import { useEffect, useState, useTransition } from "react";
 import { fetchNightSky } from "@/app/actions/sky";
 import { useFormatters, useI18n } from "@/app/i18n/context";
+import { useLocation } from "@/components/location/LocationProvider";
 import { SIDEREAL_HOURS_PER_SECOND } from "@/lib/sidereal";
 import type { NightSky } from "@/lib/sky";
-import type { Location } from "./LocationPicker";
-
-interface Props {
-  location: Location | null;
-}
 
 // Three.js and the star catalogue are heavy and browser-only.
 const StarSphere = dynamic(() => import("./StarSphere"), {
@@ -29,7 +25,8 @@ function offsetFor(iso: string, sky: NightSky, durationMinutes: number) {
   return Math.min(Math.max(Math.round(offset), 0), durationMinutes);
 }
 
-export default function NightSkyApp({ location }: Props) {
+export default function NightSkyApp() {
+  const { location } = useLocation();
   const { t } = useI18n();
   const fmt = useFormatters();
   const [sky, setSky] = useState<NightSky | null>(null);

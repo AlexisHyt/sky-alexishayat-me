@@ -4,8 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { CSS2DObject } from "three/addons/renderers/CSS2DRenderer.js";
 import { useI18n } from "@/app/i18n/context";
-import { formatKm } from "./formatters";
-import { createStage } from "./three/stage";
+import { createStage } from "@/components/three/stage";
+import { formatKm } from "@/components/ui/formatters";
 
 interface ApsisMarker {
   name: string;
