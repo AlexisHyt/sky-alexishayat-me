@@ -3,6 +3,12 @@ import type { EclipseType } from "@/lib/eclipses";
 import type { MoonPhaseKey, MoonQuarterKey } from "@/lib/moon";
 import type { SkyBodyId } from "@/lib/sky";
 import type { TransitPlanet, TransitVisibility } from "@/lib/transits";
+import type {
+  ScaleId,
+  SpeedId,
+  VoyageObjectId,
+  VoyageRegionId,
+} from "@/lib/voyage/data";
 
 export const LOCALES = ["fr", "en"] as const;
 
@@ -71,6 +77,7 @@ const fr = {
     groups: {
       tonight: "Ce soir",
       sunMoon: "Soleil et Lune",
+      scale: "À l'échelle",
     },
     apod: "Photo du jour",
     weather: "Météo",
@@ -80,6 +87,7 @@ const fr = {
     apsides: "Apsides",
     night: "Ciel du soir",
     transits: "Transits",
+    voyage: "Voyage",
   },
 
   apod: {
@@ -386,6 +394,106 @@ const fr = {
       partial: "Partiellement visible",
     } satisfies Record<TransitVisibility, string>,
   },
+
+  voyage: {
+    scales: {
+      solar: "Système solaire",
+      milkyWay: "Voie lactée",
+      universe: "Univers observable",
+    } satisfies Record<ScaleId, string>,
+    scaleNotes: {
+      solar:
+        "Le Soleil et les huit planètes, à leur distance moyenne au Soleil (demi-grand axe), avec leur vraie taille.",
+      milkyWay:
+        "Étoiles proches, nébuleuses et amas, alignés selon leur distance au Soleil, quelle que soit leur direction dans le ciel.",
+      universe:
+        "Galaxies et amas de galaxies, alignés selon leur distance comobile à la Terre : la distance d'aujourd'hui, étirée par l'expansion de l'Univers.",
+    } satisfies Record<ScaleId, string>,
+    scaleSwitch: "Échelle",
+    scaleLabel: (perPx: string) => `Échelle réelle · 1 pixel = ${perPx}`,
+    start: "Faites défiler pour partir.",
+    traversed: (distance: string) => `Vous avez traversé ${distance} de vide.`,
+    screenLength: (length: string, target: string) =>
+      `À cette échelle, le trajet jusqu'au dernier repère, ${target}, occuperait ${length} d'écran.`,
+    next: (name: string, distance: string) =>
+      `Prochain repère : ${name}, dans ${distance}.`,
+    end: "Vous êtes au bout du trajet.",
+    minimap: (end: string) =>
+      `Où vous êtes, de 0 à ${end} (distances linéaires)`,
+    scroller: "Ruban du voyage, à faire défiler horizontalement",
+    fullscreen: "Plein écran",
+    exitFullscreen: "Quitter le plein écran",
+    panelTitle: (origin: string) => `Voyager depuis ${origin} jusqu'à…`,
+    origins: {
+      solar: "le Soleil",
+      milkyWay: "le Soleil",
+      universe: "la Terre",
+    } satisfies Record<ScaleId, string>,
+    speedSwitch: "Vitesse",
+    speeds: {
+      walk: "À pied",
+      tgv: "En TGV",
+      voyager: "Voyager 1",
+      light: "Lumière",
+    } satisfies Record<SpeedId, string>,
+    speedNotes: {
+      walk: "5 km/h : le pas d'un marcheur, sans jamais s'arrêter.",
+      tgv: "320 km/h : la vitesse commerciale du TGV.",
+      voyager: "17 km/s : la sonde envoyée le plus loin par l'humanité.",
+      light: "299 792 km/s : rien ne va plus vite.",
+    } satisfies Record<SpeedId, string>,
+    expansionNote:
+      "Durées calculées sur la distance d'aujourd'hui, comme si l'Univers cessait de s'étendre. En réalité, la lumière partie aujourd'hui d'un objet situé au-delà d'environ 16 milliards d'années-lumière ne nous atteindra jamais.",
+    jumpTo: (name: string) => `Aller à ${name}`,
+    size: (size: string) => `${size} de large`,
+    dotTrue: (px: string, plural: boolean) =>
+      `ce disque fait ${px} pixel${plural ? "s" : ""}`,
+    dotEnlarged: (px: string) => `${px} pixel à l'échelle, agrandi ici`,
+    horizonNote: "aucune lumière ne nous parvient d'au-delà",
+    span: (from: string, to: string) => `de ${from} à ${to}`,
+    credit:
+      "Tailles et distances : NASA Planetary Fact Sheet, UAI, Gaia, Hipparcos et les publications citées dans lib/voyage/data.ts. Distances cosmologiques calculées avec les paramètres de Planck 2018.",
+    objects: {
+      sun: { name: "Soleil", kind: "étoile" },
+      mercury: { name: "Mercure", kind: "planète" },
+      venus: { name: "Vénus", kind: "planète" },
+      earth: { name: "Terre", kind: "planète" },
+      mars: { name: "Mars", kind: "planète" },
+      jupiter: { name: "Jupiter", kind: "planète géante" },
+      saturn: { name: "Saturne", kind: "planète géante" },
+      uranus: { name: "Uranus", kind: "géante de glaces" },
+      neptune: { name: "Neptune", kind: "géante de glaces" },
+      proxima: { name: "Proxima du Centaure", kind: "étoile la plus proche" },
+      sirius: { name: "Sirius", kind: "étoile la plus brillante du ciel" },
+      vega: { name: "Véga", kind: "étoile" },
+      pleiades: { name: "Pléiades (M45)", kind: "amas d'étoiles" },
+      betelgeuse: { name: "Bételgeuse", kind: "supergéante rouge" },
+      orion: { name: "Nébuleuse d'Orion (M42)", kind: "nébuleuse" },
+      eagle: { name: "Nébuleuse de l'Aigle (M16)", kind: "nébuleuse" },
+      crab: { name: "Nébuleuse du Crabe (M1)", kind: "reste de supernova" },
+      sgrA: { name: "Sagittarius A*", kind: "trou noir central" },
+      lmc: { name: "Grand Nuage de Magellan", kind: "galaxie naine" },
+      milkyWay: { name: "Voie lactée", kind: "notre galaxie" },
+      andromeda: { name: "Galaxie d'Andromède (M31)", kind: "galaxie" },
+      triangulum: { name: "Galaxie du Triangle (M33)", kind: "galaxie" },
+      whirlpool: { name: "Galaxie du Tourbillon (M51)", kind: "galaxie" },
+      sombrero: { name: "Galaxie du Sombrero (M104)", kind: "galaxie" },
+      m87: { name: "M87", kind: "galaxie elliptique géante" },
+      virgo: { name: "Amas de la Vierge", kind: "amas de galaxies" },
+      coma: { name: "Amas de Coma", kind: "amas de galaxies" },
+      quasar3c273: { name: "3C 273", kind: "quasar" },
+      jades: {
+        name: "JADES-GS-z14-0",
+        kind: "l'une des galaxies les plus lointaines connues",
+      },
+      cmb: { name: "Fond diffus cosmologique", kind: "première lumière" },
+      horizon: { name: "Limite de l'univers observable", kind: "horizon" },
+    } satisfies Record<VoyageObjectId, { name: string; kind: string }>,
+    regions: {
+      asteroidBelt: "Ceinture d'astéroïdes",
+      galacticDisk: "Disque de la Voie lactée",
+    } satisfies Record<VoyageRegionId, string>,
+  },
 };
 
 export type Dictionary = typeof fr;
@@ -430,6 +538,7 @@ const en: Dictionary = {
     groups: {
       tonight: "Tonight",
       sunMoon: "Sun and Moon",
+      scale: "To scale",
     },
     apod: "Picture of the day",
     weather: "Weather",
@@ -439,6 +548,7 @@ const en: Dictionary = {
     apsides: "Apsides",
     night: "Night sky",
     transits: "Transits",
+    voyage: "Voyage",
   },
 
   apod: {
@@ -731,6 +841,107 @@ const en: Dictionary = {
     visibility: {
       full: "Fully visible",
       partial: "Partly visible",
+    },
+  },
+
+  voyage: {
+    scales: {
+      solar: "Solar System",
+      milkyWay: "Milky Way",
+      universe: "Observable universe",
+    },
+    scaleNotes: {
+      solar:
+        "The Sun and the eight planets at their mean distance from the Sun (semi-major axis), at their true size.",
+      milkyWay:
+        "Nearby stars, nebulae and clusters, lined up by their distance from the Sun, whatever their direction in the sky.",
+      universe:
+        "Galaxies and galaxy clusters, lined up by their comoving distance from Earth: today's distance, stretched by the expansion of the Universe.",
+    },
+    scaleSwitch: "Scale",
+    scaleLabel: (perPx: string) => `True scale · 1 pixel = ${perPx}`,
+    start: "Scroll to set off.",
+    traversed: (distance: string) =>
+      `You have crossed ${distance} of empty space.`,
+    screenLength: (length: string, target: string) =>
+      `At this scale, the trip to the last landmark, ${target}, would take up ${length} of screen.`,
+    next: (name: string, distance: string) =>
+      `Next landmark: ${name}, in ${distance}.`,
+    end: "You have reached the end of the trip.",
+    minimap: (end: string) =>
+      `Where you are, from 0 to ${end} (linear distances)`,
+    scroller: "Voyage ribbon, scroll horizontally",
+    fullscreen: "Full screen",
+    exitFullscreen: "Exit full screen",
+    panelTitle: (origin: string) => `Travelling from ${origin} to…`,
+    origins: {
+      solar: "the Sun",
+      milkyWay: "the Sun",
+      universe: "Earth",
+    },
+    speedSwitch: "Speed",
+    speeds: {
+      walk: "On foot",
+      tgv: "By TGV",
+      voyager: "Voyager 1",
+      light: "Light",
+    },
+    speedNotes: {
+      walk: "5 km/h: a walker's pace, never stopping.",
+      tgv: "320 km/h: the TGV high-speed train's service speed.",
+      voyager: "17 km/s: the farthest probe humanity has sent.",
+      light: "299,792 km/s: nothing goes faster.",
+    },
+    expansionNote:
+      "Times are computed over today's distance, as if the Universe stopped expanding. In reality, light leaving an object beyond about 16 billion light-years today will never reach us.",
+    jumpTo: (name: string) => `Go to ${name}`,
+    size: (size: string) => `${size} across`,
+    dotTrue: (px: string, plural: boolean) =>
+      `this disc is ${px} pixel${plural ? "s" : ""} wide`,
+    dotEnlarged: (px: string) => `${px} pixel to scale, enlarged here`,
+    horizonNote: "no light reaches us from beyond",
+    span: (from: string, to: string) => `from ${from} to ${to}`,
+    credit:
+      "Sizes and distances: NASA Planetary Fact Sheet, IAU, Gaia, Hipparcos and the papers cited in lib/voyage/data.ts. Cosmological distances computed with the Planck 2018 parameters.",
+    objects: {
+      sun: { name: "Sun", kind: "star" },
+      mercury: { name: "Mercury", kind: "planet" },
+      venus: { name: "Venus", kind: "planet" },
+      earth: { name: "Earth", kind: "planet" },
+      mars: { name: "Mars", kind: "planet" },
+      jupiter: { name: "Jupiter", kind: "gas giant" },
+      saturn: { name: "Saturn", kind: "gas giant" },
+      uranus: { name: "Uranus", kind: "ice giant" },
+      neptune: { name: "Neptune", kind: "ice giant" },
+      proxima: { name: "Proxima Centauri", kind: "nearest star" },
+      sirius: { name: "Sirius", kind: "brightest star in the sky" },
+      vega: { name: "Vega", kind: "star" },
+      pleiades: { name: "Pleiades (M45)", kind: "star cluster" },
+      betelgeuse: { name: "Betelgeuse", kind: "red supergiant" },
+      orion: { name: "Orion Nebula (M42)", kind: "nebula" },
+      eagle: { name: "Eagle Nebula (M16)", kind: "nebula" },
+      crab: { name: "Crab Nebula (M1)", kind: "supernova remnant" },
+      sgrA: { name: "Sagittarius A*", kind: "central black hole" },
+      lmc: { name: "Large Magellanic Cloud", kind: "dwarf galaxy" },
+      milkyWay: { name: "Milky Way", kind: "our galaxy" },
+      andromeda: { name: "Andromeda Galaxy (M31)", kind: "galaxy" },
+      triangulum: { name: "Triangulum Galaxy (M33)", kind: "galaxy" },
+      whirlpool: { name: "Whirlpool Galaxy (M51)", kind: "galaxy" },
+      sombrero: { name: "Sombrero Galaxy (M104)", kind: "galaxy" },
+      m87: { name: "M87", kind: "giant elliptical galaxy" },
+      virgo: { name: "Virgo Cluster", kind: "galaxy cluster" },
+      coma: { name: "Coma Cluster", kind: "galaxy cluster" },
+      quasar3c273: { name: "3C 273", kind: "quasar" },
+      jades: {
+        name: "JADES-GS-z14-0",
+        kind: "one of the most distant galaxies known",
+      },
+      cmb: { name: "Cosmic microwave background", kind: "first light" },
+      horizon: { name: "Edge of the observable universe", kind: "horizon" },
+    },
+    regions: {
+      asteroidBelt: "Asteroid belt",
+      galacticDisk: "Milky Way disk",
     },
   },
 };

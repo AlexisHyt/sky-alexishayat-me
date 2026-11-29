@@ -14,13 +14,16 @@ export type IconName =
   | "apsides"
   | "night"
   | "transits"
+  | "voyage"
   | "pin"
   | "locate"
   | "search"
   | "recent"
   | "chevron"
   | "menu"
-  | "close";
+  | "close"
+  | "expand"
+  | "shrink";
 
 const PATHS: Record<IconName, ReactNode> = {
   apod: (
@@ -103,9 +106,18 @@ const PATHS: Record<IconName, ReactNode> = {
       <path d="M12 7.5V12l3 2" />
     </>
   ),
+  voyage: (
+    <>
+      <circle cx="5.5" cy="17.5" r="2.5" />
+      <path d="M9 15.2c2.6-1.6 5.3-3.8 7.6-6.4" strokeDasharray="1.6 2.4" />
+      <circle cx="18.5" cy="6.5" r="1.5" />
+    </>
+  ),
   chevron: <path d="m7 10 5 5 5-5" />,
   menu: <path d="M4 7h16M4 12h16M4 17h16" />,
   close: <path d="M7 7l10 10M17 7 7 17" />,
+  expand: <path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" />,
+  shrink: <path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5" />,
 };
 
 export function Icon({

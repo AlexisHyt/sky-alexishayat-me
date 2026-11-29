@@ -288,3 +288,146 @@ export function formatInYears(iso: string, fromISO: string, locale: Locale) {
   if (days < DAYS_PER_YEAR) return formatInDays(iso, fromISO, locale);
   return RELATIVE_YEARS[locale](Math.round(days / DAYS_PER_YEAR));
 }
+
+/* ---------- Astronomical magnitudes, for the voyage page ---------- */
+
+type Magnitude = 0 | 6 | 9 | 12;
+
+/** Large-number words; French "billion" is 10¹², English "trillion". */
+const MAGNITUDE_WORDS: Record<
+  Locale,
+  Record<Exclude<Magnitude, 0>, [string, string]>
+> = {
+  fr: {
+    6: ["million", "millions"],
+    9: ["milliard", "milliards"],
+    12: ["billion", "billions"],
+  },
+  en: {
+    6: ["million", "million"],
+    9: ["billion", "billion"],
+    12: ["trillion", "trillion"],
+  },
+};
+
+/** How each language attaches a unit to a plain or a worded amount. */
+const MAGNITUDE_PHRASES: Record<
+  Locale,
+  Record<
+    "km" | "ly" | "years",
+    {
+      plain: (amount: string, plural: boolean) => string;
+      worded: (amount: string, word: string) => string;
+    }
+  >
+> = {
+  fr: {
+    km: {
+      plain: (amount) => `${amount} km`,
+      worded: (amount, word) => `${amount} ${word} de km`,
+    },
+    ly: {
+      plain: (amount, plural) =>
+        `${amount} ${plural ? "années" : "année"}-lumière`,
+      worded: (amount, word) => `${amount} ${word} d'années-lumière`,
+    },
+    years: {
+      plain: (amount, plural) => `${amount} ${plural ? "ans" : "an"}`,
+      worded: (amount, word) => `${amount} ${word} d'années`,
+    },
+  },
+  en: {
+    km: {
+      plain: (amount) => `${amount} km`,
+      worded: (amount, word) => `${amount} ${word} km`,
+    },
+    ly: {
+      plain: (amount, plural) =>
+        `${amount} ${plural ? "light-years" : "light-year"}`,
+      worded: (amount, word) => `${amount} ${word} light-years`,
+    },
+    years: {
+      plain: (amount, plural) => `${amount} ${plural ? "years" : "year"}`,
+      worded: (amount, word) => `${amount} ${word} years`,
+    },
+  },
+};
+
+/** Three significant digits below 100, whole numbers above. */
+function formatAmount(value: number, locale: Locale) {
+  return new Intl.NumberFormat(
+    LOCALE_TAGS[locale],
+    value >= 100
+      ? { maximumFractionDigits: 0 }
+      : { maximumSignificantDigits: 3 },
+  ).format(value);
+}
+
+function formatMagnitude(
+  value: number,
+  unit: "km" | "ly" | "years",
+  locale: Locale,
+) {
+  const phrases = MAGNITUDE_PHRASES[locale][unit];
+  for (const magnitude of [12, 9, 6] as const) {
+    if (value >= 10 ** magnitude) {
+      const scaled = value / 10 ** magnitude;
+      const [singular, plural] = MAGNITUDE_WORDS[locale][magnitude];
+      return phrases.worded(
+        formatAmount(scaled, locale),
+        scaled >= 2 ? plural : singular,
+      );
+    }
+  }
+  return phrases.plain(formatAmount(value, locale), value >= 2);
+}
+
+/** 228 millions de km · 4,52 milliards de km · 696 000 km */
+export function formatLargeKm(km: number, locale: Locale) {
+  return formatMagnitude(km, "km", locale);
+}
+
+/** 4,25 années-lumière · 2,56 millions d'années-lumière */
+export function formatLightYears(ly: number, locale: Locale) {
+  return formatMagnitude(ly, "ly", locale);
+}
+
+/** Travel times from seconds to billions of years: 8 min · 1 h 19 min · 4,2 ans. */
+export function formatLongDuration(seconds: number, locale: Locale) {
+  const style = DURATION_STYLES[locale];
+  if (seconds < 60) return style.secondsOnly(Math.max(0, Math.round(seconds)));
+  if (seconds < 3600) return style.minutesOnly(Math.round(seconds / 60));
+  if (seconds < 86_400) {
+    const total = Math.round(seconds / 60);
+    const hours = Math.floor(total / 60);
+    const minutes = total % 60;
+    if (minutes === 0) return locale === "fr" ? `${hours} h` : `${hours}h`;
+    return locale === "fr"
+      ? `${hours} h ${minutes} min`
+      : `${hours}h ${minutes}m`;
+  }
+
+  const days = seconds / 86_400;
+  if (days < 365.25) {
+    const whole = Math.round(days);
+    if (locale === "fr") return `${whole} jour${whole >= 2 ? "s" : ""}`;
+    return `${whole} day${whole === 1 ? "" : "s"}`;
+  }
+  return formatMagnitude(days / 365.25, "years", locale);
+}
+
+/** A pixel count, with enough digits to show how small a sub-pixel is. */
+export function formatPixels(px: number, locale: Locale) {
+  return new Intl.NumberFormat(
+    LOCALE_TAGS[locale],
+    px >= 10
+      ? { maximumFractionDigits: 0 }
+      : { maximumSignificantDigits: 2, maximumFractionDigits: 20 },
+  ).format(px);
+}
+
+/** A physical length of screen: 600 m, 2,3 km. */
+export function formatScreenLength(metres: number, locale: Locale) {
+  if (metres < 1000) return `${formatAmount(metres, locale)} m`;
+  return `${formatAmount(metres / 1000, locale)} km`;
+}

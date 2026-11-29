@@ -15,8 +15,9 @@ Next.js 16, whose APIs and conventions diverge from older training data
 Sky (`sky.alexishayat.me`) is a Next.js 16 app bundling several sky-observation
 tools as tabs around one **location shared across the whole page**: Astronomy
 Picture of the Day, weather, solar eclipses, Moon phases, Sun, apsides
-(perigee/apogee, perihelion/aphelion), a 3D night sky, and Mercury/Venus solar
-transits. `README.md` (in French) documents each tab's behavior and the
+(perigee/apogee, perihelion/aphelion), a 3D night sky, Mercury/Venus solar
+transits, and a to-scale "Voyage" ribbon (Sun → planets → galaxies).
+`README.md` (in French) documents each tab's behavior and the
 astronomical/technical reasoning in detail — read it before touching a tab's
 logic, it explains *why* the math and caching are shaped the way they are.
 
@@ -42,6 +43,7 @@ bun run check:eclipses:global
 bun run check:apsides
 bun run check:sky
 bun run check:transits
+bun run check:voyage
 bun run check:nasa
 bun run check:apod       # hits science.nasa.gov — needs network
 bun run check:weather    # hits OpenWeatherMap — needs network + OPEN_WEATHER_API_KEY
@@ -86,12 +88,16 @@ consistently by domain (`sun`, `moon`, `eclipses`, `apsides`, `sky`,
 - `components/<domain>/<Domain>App.tsx` (+ helper components in the same
   folder) — the client UI, rendered by its route `app/<route>/page.tsx`.
 
+Voyage is the exception: its data is static (`lib/voyage/data.ts`, every
+value with its source; comoving distances computed in `lib/voyage/cosmology.ts`),
+so it has no server action and computes everything on the client.
+
 When changing a tab's behavior, figure out which layer actually owns it
 first — most of the interesting logic lives in `lib/`, not in the component.
 
 **Routing.** Each tab is its own static route, `app/<route>/page.tsx` (`/apod`,
 `/weather`, `/night-sky`, `/sun`, `/moon`, `/eclipses`, `/transits`,
-`/apsides`); `/` redirects to `/apod` via `redirects()` in `next.config.ts`.
+`/apsides`, `/voyage`); `/` redirects to `/apod` via `redirects()` in `next.config.ts`.
 A page only sets its `metadata.title` (from the French dictionary) and renders
 its `<Domain>App`. Tab ids, their routes, `GROUPS` and the location-free set
 live in `components/layout/tabs.ts`.
@@ -100,7 +106,7 @@ live in `components/layout/tabs.ts`.
 single `location` state; it sits in the root layout, so it survives
 navigation between routes. Tabs that need it read it with `useLocation()`
 (weather, eclipses, moon, sun, night sky, transits); APOD and apsides are
-location-independent and ignore it. `LocationPicker.tsx` is the only place
+location-independent and ignore it, as does Voyage. `LocationPicker.tsx` is the only place
 that picks a new one (search via Nominatim/OpenStreetMap, or the Geolocation
 API); the provider saves it to `localStorage` through `location-storage.ts`
 and restores it after mount, like the locale.

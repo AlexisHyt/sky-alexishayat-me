@@ -84,17 +84,26 @@ Application Next.js 16 qui rassemble plusieurs outils d'observation du ciel, org
 - schéma SVG du **trajet sur le disque solaire** : corde à sa distance réelle du centre, silhouette à l'échelle
 - séparation minimale entre les centres, diamètre du Soleil et taille de la silhouette en secondes d'arc
 
+### Voyage
+
+- un **ruban horizontal à l'échelle réelle et linéaire** : tailles et distances sont toutes à la même échelle, sans tricher
+- trois échelles : **Système solaire** (1 pixel = 2 000 km, du Soleil à Neptune), **Voie lactée** (1 pixel = 1 année-lumière : étoiles proches, nébuleuses, amas, centre galactique, Grand Nuage de Magellan) et **Univers observable** (1 pixel = 100 000 années-lumière : galaxies, amas, quasar, galaxie la plus lointaine, fond diffus cosmologique)
+- la molette fait défiler le ruban de côté ; le titre indique en direct la distance parcourue et le prochain repère
+- un corps plus petit qu'un pixel reste dessiné en point de 3 pixels, et sa légende donne sa vraie taille à l'écran
+- minicarte linéaire du trajet complet, cliquable, et tableau des **temps de trajet** à pied, en TGV, à la vitesse de Voyager 1 ou de la lumière ; cliquer sur un objet y emmène
+- onglet indépendant de l'emplacement
+
 ## Emplacement
 
 - carte **Lieu d'observation** en tête de la barre latérale (puce compacte sur mobile) : nom, région, pays et coordonnées
 - recherche via **Nominatim / OpenStreetMap**, avec région et pays pour distinguer les homonymes, et navigation au clavier
 - bouton **Utiliser ma position** via la Geolocation API, avec un message clair si le navigateur refuse
 - le lieu choisi et les quatre derniers sont gardés dans le navigateur (`localStorage`)
-- l'emplacement est partagé par tous les onglets ; il s'estompe sur ceux qui n'en dépendent pas (Photo du jour, Apsides)
+- l'emplacement est partagé par tous les onglets ; il s'estompe sur ceux qui n'en dépendent pas (Photo du jour, Apsides, Voyage)
 
 ## Navigation
 
-- sur grand écran, une **barre latérale** range les outils en deux familles : *Ce soir* (Photo du jour, Météo, Ciel du soir) et *Soleil et Lune* (Soleil, Phases de Lune, Éclipses, Transits, Apsides)
+- sur grand écran, une **barre latérale** range les outils en trois familles : *Ce soir* (Photo du jour, Météo, Ciel du soir), *Soleil et Lune* (Soleil, Phases de Lune, Éclipses, Transits, Apsides) et *À l'échelle* (Voyage)
 - sur mobile, une barre avec le lieu et un bouton **Menu** qui déplie la même liste
 
 ## Stack
@@ -152,6 +161,7 @@ bun run check:sun
 bun run check:apsides
 bun run check:sky
 bun run check:transits
+bun run check:voyage
 bun run check:apod
 bun run check:weather
 ```
@@ -219,11 +229,15 @@ bun run build
 - Les figures des constellations viennent de d3-celestial, dont les coordonnées sont en J2000 comme le catalogue HYG : `check:sky` vérifie que chaque sommet tombe bien sur une étoile dessinée, le pire étant à 0,009°.
 - La Lune et les planètes se déplacent par rapport aux étoiles et ne peuvent donc pas suivre la seule rotation. Le serveur échantillonne 9 positions par nuit et le navigateur interpole entre elles en normalisant les directions ; `check:sky` compare cette interpolation à la position réelle hors des points d'échantillonnage, l'écart maximal étant de 0,016° pour la Lune.
 - Les positions des planètes sont topocentriques, ce qui compte pour la Lune dont la parallaxe atteint un degré.
+- Les tailles et distances du Voyage sont dans `lib/voyage/data.ts`, chacune avec sa source (NASA Planetary Fact Sheet, UAI, Gaia, Hipparcos, publications). Les planètes sont placées à leur demi-grand axe. Les objets sont alignés selon leur distance, quelle que soit leur direction dans le ciel.
+- Pour les objets lointains, la distance est **comobile** : c'est la distance d'aujourd'hui, la seule qui place les galaxies et le bord de l'univers observable sur la même règle. `lib/voyage/cosmology.ts` l'intègre à partir du décalage vers le rouge, dans un modèle ΛCDM plat aux paramètres de Planck 2018, rayonnement compris. On obtient 46,2 milliards d'années-lumière pour l'horizon et 45,3 milliards pour le fond diffus. Les galaxies proches, dominées par leur vitesse propre, gardent leurs distances mesurées (céphéides, TRGB).
+- Le centre du ruban, c'est « vous » : la piste est bordée d'une demi-largeur d'écran de chaque côté, si bien que le décalage de défilement est exactement la distance parcourue. Le ruban le plus long, Neptune à 2 000 km par pixel, fait 2,26 millions de pixels ; `check:voyage` vérifie qu'aucun ne dépasse 16 millions de pixels, la limite de Firefox étant proche de 17,9 millions.
+- Les temps de trajet de l'échelle Univers sont calculés sur la distance d'aujourd'hui, à vitesse constante, sans tenir compte de l'expansion ; la page le précise.
 
 ## Fichiers principaux
 
 - `app/layout.tsx` — cadre commun : en-tête, emplacement, navigation, pied de page
-- `app/<outil>/page.tsx` — une route par outil : `/apod`, `/weather`, `/night-sky`, `/sun`, `/moon`, `/eclipses`, `/transits`, `/apsides` (`/` redirige vers `/apod`)
+- `app/<outil>/page.tsx` — une route par outil : `/apod`, `/weather`, `/night-sky`, `/sun`, `/moon`, `/eclipses`, `/transits`, `/apsides`, `/voyage` (`/` redirige vers `/apod`)
 - `components/layout/SkyShell.tsx`
 - `components/layout/tabs.ts`
 - `components/layout/SiteHeader.tsx`
@@ -251,6 +265,13 @@ bun run build
 - `components/transits/TransitsApp.tsx`
 - `components/transits/TransitDisc.tsx`
 - `components/three/stage.ts`
+- `components/voyage/VoyageApp.tsx`
+- `components/voyage/VoyageTrack.tsx`
+- `components/voyage/VoyageMinimap.tsx`
+- `components/voyage/TravelPanel.tsx`
+- `lib/voyage/data.ts`
+- `lib/voyage/scale.ts`
+- `lib/voyage/cosmology.ts`
 - `app/actions/apod.ts`
 - `app/actions/eclipses.ts`
 - `app/actions/moon.ts`
